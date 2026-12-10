@@ -138,7 +138,7 @@
           { key: 'received', text: 'Your submission is logged with the date it arrived.' },
           { key: 'lock', text: 'We confirm your Canton Coin lock and record the amount locked.' },
           { key: 'committee', text: 'The Featured App Committee reviews your application, may invite you to its office hours, and decides.' },
-          { key: 'granted', text: 'Approval is announced on the tokenomics mailing list, and the app shows as featured on the public Featured App board.' }
+          { key: 'granted', text: 'Approval is announced on the tokenomics-announce mailing list, and the app shows as featured on the public Featured App board.' }
         ]
       },
       // Labels and explanations come from fa.states.
@@ -153,7 +153,7 @@
         items: [
           { q: "I didn't get an email", a: 'Links can take a few minutes, so check your spam folder. We only email addresses that are on an application, as its main email or as a responsible person. Nothing after 15 minutes? Try another address you applied with, or contact the Featured App team at {email}.' },
           { q: 'Who can see my status?', a: 'Anyone who has your link. Each address on an application gets its own link, which shows only the applications that list that address. Share it only within your team.' },
-          { q: 'Is anything about my application public?', a: "A little. The public Featured App board lists every application with its name, Featured App type, status, the date it reached that status and its Party ID, plus the announcement once approved. Nothing else from your application is public: not your institution, your email addresses, the review's details or our emails." },
+          { q: 'Is anything about my application public?', a: "A little. The public Featured App board lists every application with its name, Featured App type, status, the date it reached that status and its Party ID, plus a link to its request on the tokenomics mailing list once approved. Nothing else from your application is public: not your institution, your email addresses, the review's details or our emails." },
           { q: 'How current is the page?', a: "It refreshes from the committee's records every 10 minutes. Each application shows the date its record last changed." },
           { q: 'I lost my link. Can I get it again?', a: "Yes. Enter your email address above and we'll send the same link again. You can ask once every 15 minutes, up to three times in six hours." },
           { q: "My DVP request isn't showing", a: 'DVP requests are matched to applications by name. If your request uses a different name from your application, contact the Featured App team at {email} so they can link them.' },
@@ -170,7 +170,7 @@
       about: "Featured App Status shows applicants where their applications stand, and everyone which apps are featured. It's read-only: to change anything, contact the Featured App team.",
       groups: [
         { heading: 'Apply', links: [{ text: 'Featured App request ↗', url: 'reapply' }, { text: 'canton.foundation ↗', url: 'https://canton.foundation/' }] },
-        { heading: 'Public record', links: [{ text: 'Featured App board', hash: 'featured' }, { text: 'Accountability mailing list ↗', url: 'https://lists.sync.global/g/accountability' }] },
+        { heading: 'Public record', links: [{ text: 'Featured App board', hash: 'featured' }, { text: 'Tokenomics announcements ↗', url: 'https://lists.sync.global/g/tokenomics-announce' }, { text: 'Accountability mailing list ↗', url: 'https://lists.sync.global/g/accountability' }] },
         { heading: 'Contact', links: [{ email: true }] }
       ]
     },
@@ -216,7 +216,7 @@
       filters: { all: 'All types', none: 'Type not set' },
       // Type labels in this order first, then any other alphabetically.
       typeOrder: ['Basic Featured App', 'Featured Asset-Moving App', 'Featured Asset'],
-      columns: { app: 'App', type: 'Featured App type', status: 'Status', record: 'Public record' },
+      columns: { app: 'App', type: 'Featured App type', status: 'Status', record: 'Request' },
       // One table per status, in this order. `heading` titles the table,
       // `label` and `tone` make the pill, `since` heads the date column.
       statusOrder: ['featured', 'provisional', 'in_review', 'received', 'on_hold', 'not_approved', 'revoked', 'withdrawn', 'closed_process'],
@@ -233,8 +233,11 @@
       },
       typeNotSet: 'Not set yet',
       sinceBy: 'By {date}',  // sinceExact false: the app reached its status on or before that day
-      record: 'Announcement ↗',
-      noRecord: 'Not linked',  // an approved (or revoked) app without an announcement link
+      // `record` is the FA Link on Monday: the app's request on the tokenomics
+      // mailing list. Approvals themselves are announced, in batches, on the
+      // tokenomics-announce list (TEXT.featured.about.announcements).
+      record: 'Request ↗',
+      noRecord: 'Not linked',  // an approved (or revoked) app without a request link
       partyId: 'Party ID',
       noPartyId: 'No Party ID on file',
       copy: 'Copy',
@@ -249,7 +252,7 @@
       feed: {
         heading: 'Use this board in your tools',
         text: 'The same board is available as JSON and as a CSV file, for monitoring and automations. It refreshes every 10 minutes.',
-        fields: 'Each application has: name, type, status, since, sinceExact, partyIds and record. status is one of featured, provisional, in_review, received, on_hold, not_approved, revoked, withdrawn and closed_process; since is the date the application reached it; record is the announcement, for apps that were approved.',
+        fields: 'Each application has: name, type, status, since, sinceExact, partyIds and record. status is one of featured, provisional, in_review, received, on_hold, not_approved, revoked, withdrawn and closed_process; since is the date the application reached it; record is the link to the app\'s request on the tokenomics mailing list, for apps that were approved.',
         copy: 'Copy',
         copyName: 'Copy the JSON feed address'
       },
@@ -257,9 +260,12 @@
         heading: 'About this board',
         items: [
           "It comes from the Featured App Committee's records and refreshes every 10 minutes.",
-          'Shown for each application: its name, Featured App type, status, the date it reached that status and its Party ID, plus the public announcement once approved. Nothing else from it.',
+          'Shown for each application: its name, Featured App type, status, the date it reached that status and its Party ID, plus a link to its request on the tokenomics mailing list once approved. Nothing else from it.',
           '"By 7 Jul 2026" means the application reached its status on or before that day: the records of when a status changed start in July 2026.'
         ],
+        announcements: 'Approvals, pauses and removals are announced on {link}.',
+        announcementsLink: 'the tokenomics-announce mailing list ↗',
+        announcementsUrl: 'https://lists.sync.global/g/tokenomics-announce',
         apply: 'Applied and waiting? {link} with your email address.',
         applyLink: 'Check your own application'
       }
@@ -425,18 +431,18 @@
         in_review: {
           label: 'In committee review', tone: 'info',
           message: 'The Featured App Committee is reviewing your application.',
-          next: 'If the committee approves, your app gets Featured App status, and the approval is announced on the tokenomics mailing list.'
+          next: 'If the committee approves, your app gets Featured App status, and the approval is announced on the tokenomics-announce mailing list.'
         },
         approved: {
           label: 'Approved', tone: 'ok',
           message: 'Your app has Featured App status.',
-          linkText: 'View the public announcement ↗',  // to app.announcement (https only)
+          linkText: 'View your request on the tokenomics list ↗',  // to app.announcement: the FA Link, the request (https only)
           next: 'Nothing more is needed for this application.'
         },
         provisional: {
           label: 'Provisionally approved', tone: 'warn',
           message: 'Your app has Featured App status on a provisional basis: the committee set conditions for it, which are in our email.',
-          linkText: 'View the public announcement ↗',  // to app.announcement (https only)
+          linkText: 'View your request on the tokenomics list ↗',  // to app.announcement: the FA Link, the request (https only)
           next: "Keep to the conditions in our email. If one isn't met, the committee can revoke Featured App status. We'll email you if anything about your status changes."
         },
         on_hold: {
@@ -485,7 +491,7 @@
         inProgress: 'In progress',
         paused: 'Paused while CIP-0116 is resolved',
         approved: 'Approved',
-        announced: 'Announced on the tokenomics mailing list',
+        announced: 'Announced on the tokenomics-announce list',
         decided: 'Decided {date}',  // not approved: the date of the decision
         decision: 'Review ended',   // not approved, date unknown
         conditions: 'Conditions apply'  // provisional
@@ -494,7 +500,7 @@
       // Side card on every application: what the public board shows about it.
       publicCard: {
         heading: 'On the public board',
-        text: 'Your application is on the public Featured App board, with its name, Featured App type, status, the date it reached that status and its Party ID, plus the announcement once approved. Nothing else from your application is public.',
+        text: 'Your application is on the public Featured App board, with its name, Featured App type, status, the date it reached that status and its Party ID, plus a link to its request once approved. Nothing else from your application is public.',
         link: 'View the public board'
       },
       // The final "stop" step when an application ended without, or lost,
@@ -1226,7 +1232,7 @@
       steps.push(step('committee', 'done', titles.committee, details.approved));
     }
 
-    // Featured App status granted (announced on the tokenomics mailing list),
+    // Featured App status granted (announced on the tokenomics-announce list),
     // or granted with conditions: flagged "Provisional".
     if (state === 'provisional') {
       steps.push(step('granted', 'done', titles.granted, details.conditions, { label: TEXT.fa.provisionalFlag, tone: 'warn' }));
@@ -2155,7 +2161,7 @@
 
   // ---- The public board
 
-  // Board statuses whose apps were approved: they show the announcement column.
+  // Board statuses whose apps were approved: they show the request column (FA Link).
   const BOARD_ANNOUNCED = ['featured', 'provisional', 'revoked'];
 
   /**
@@ -2312,6 +2318,7 @@
         el('section', { class: 'card pub-about', 'data-section': 'about' }, [
           el('h2', { class: 'card-h', text: w.about.heading }),
           w.about.items.map(function (text) { return el('p', { class: 'p-fine', text: text }); }),
+          el('p', { class: 'p-fine' }, fill(w.about.announcements, { link: externalLink(parseHttpsUrl(w.about.announcementsUrl), w.about.announcementsLink) })),
           el('p', { class: 'p-fine' }, fill(w.about.apply, { link: el('a', { href: '#', 'data-apply': '', text: w.about.applyLink }) }))
         ])
       ])
@@ -2352,7 +2359,7 @@
 
   /**
    * One application on the public board: name, type, status, the date it
-   * reached that status, the announcement (for apps that were approved),
+   * reached that status, its request link (for apps that were approved),
    * then its Party IDs (with copy buttons) on a line of their own. Each cell
    * starts with its column name for screen readers (the header row is visual).
    */

@@ -347,7 +347,7 @@ test('approved: announcement link (https only); closed: reapply link; not approv
   let body = one({ state: 'approved', name: 'Fernway USD', announcement: 'https://lists.example.org/g/tokenomics/message/101', dvp: [] });
   await mockApi(page, (route) => route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(body) }));
   await page.goto('/#' + TOKEN);
-  await expect(page.locator('.status-box a')).toHaveText(/View the public announcement/);
+  await expect(page.locator('.status-box a')).toHaveText('View your request on the tokenomics list ↗');
   await expect(page.locator('[data-step-state="done"]')).toHaveCount(4);
   await shot(page, 'app-approved', testInfo);
 
@@ -415,7 +415,7 @@ test('provisional: the pill, a flagged last step, the conditions wording, and wh
   await expect(granted).toContainText('Conditions apply');
   await expect(page.locator('.status-message')).toContainText('on a provisional basis');
   await expect(page.locator('.status-box .next')).toContainText('the committee can revoke Featured App status');
-  await expect(page.locator('.status-box a')).toHaveText(/View the public announcement/);
+  await expect(page.locator('.status-box a')).toHaveText('View your request on the tokenomics list ↗');
   const card = page.locator('[data-section="public"]');
   await expect(card).toContainText('Party ID');
   await expect(card.locator('a')).toHaveAttribute('href', '#featured');
@@ -470,6 +470,8 @@ test('public board: the numbers, one table per status, rows with Party IDs, from
   await expect(harbor.locator('[data-field="party-id"]')).toHaveText([PID('harborswap-1', 'b'), PID('harborswap-ops', 'c')]);
   await expect(harbor.locator('.pub-since')).toHaveText('Featured since: 13 Nov 2026');
   await expect(harbor.locator('.pub-record a')).toHaveAttribute('href', 'https://lists.example.org/g/tokenomics/message/8');
+  await expect(harbor.locator('.pub-record a')).toHaveText('Request ↗');
+  await expect(table(page, 'featured').locator('.pub-head')).toContainText('Request');
   const quarry = pubRow(page, 'Quarry Bonds');
   await expect(quarry.locator('.pub-since')).toContainText('By 7 Jul 2026');
   await expect(quarry.locator('.pub-record')).toContainText('Not linked');
@@ -484,7 +486,7 @@ test('public board: the numbers, one table per status, rows with Party IDs, from
   await expect(kestrel.locator('.pub-record')).toHaveText('');
   await expect(kestrel.locator('[data-field="party-id"]')).toHaveText(PID('kestrel', 'f'));
   await expect(table(page, 'in_review').locator('.pub-head')).toContainText('In review since');
-  await expect(table(page, 'in_review').locator('.pub-head')).not.toContainText('Public record');
+  await expect(table(page, 'in_review').locator('.pub-head')).not.toContainText('Request');
   const orbit = pubRow(page, 'Orbit Ledger');
   await expect(orbit.locator('.pill')).toHaveText('Not approved');
   await expect(orbit.locator('.pill')).toHaveClass(/bad/);
@@ -504,6 +506,9 @@ test('public board: the numbers, one table per status, rows with Party IDs, from
   await expect(page.getByRole('link', { name: 'JSON feed ↗' })).toHaveAttribute('href', feed);
   await expect(page.getByRole('link', { name: 'Download CSV' })).toHaveAttribute('href', feed + '&format=csv');
   await expect(page.locator('.feed-code')).toHaveText('GET ' + feed);
+  // The link is the request; approvals are announced on tokenomics-announce.
+  await expect(page.locator('[data-section="about"] a[href="https://lists.sync.global/g/tokenomics-announce"]')).toHaveText('the tokenomics-announce mailing list ↗');
+  await expect(page.locator('footer a[href="https://lists.sync.global/g/tokenomics-announce"]')).toHaveText('Tokenomics announcements ↗');
   await shot(page, 'featured', testInfo);
 });
 

@@ -292,7 +292,7 @@ const PUBLIC_STATUS_BY_STATE = {
 const PUBLIC_STATUS_ORDER = Object.keys(PUBLIC_STATUS_BY_STATE).map((state) => PUBLIC_STATUS_BY_STATE[state]);
 
 /**
- * FA states whose announcement link (FA Link) is sent: on the public board
+ * FA states whose FA Link (the app's request on the tokenomics mailing list) is sent: on the public board
  * (record) and on the applicant's page. Apps that were approved, even if
  * their status was later revoked.
  */
@@ -1844,7 +1844,7 @@ function compareNewestFirst_(a, b) {
  *               item's creation date instead and sinceExact is false: the
  *               app reached its status on or before that day.
  *   partyIds    the Canton party IDs in the Party ID cell (PARTY_ID_FIND_RE)
- *   record      the FA Link (the public announcement), https only, and only
+ *   record      the FA Link (the request on the tokenomics list), https only, and only
  *               for apps that were approved (ANNOUNCED_STATES)
  *
  * @param {Object} row Raw FA item {id, name, created_at, column_values}.

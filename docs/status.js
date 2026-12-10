@@ -32,7 +32,7 @@
  *
  * Answer shapes (see "Response contract" in DESIGN.md):
  *   GET  { found: true, apps: [{ id, name, institution, type, faType, dvpStatus, submitted, state,
- *                                lock, partyId, website, announcement,
+ *                                lock, partyId, website, request, announcement,
  *                                update: { kind, date } | null,
  *                                updated, dvp: [{ id, name, state, submitted,
  *                                finalApproval, requestUrl, requestRef, updated }] }] }
@@ -216,7 +216,7 @@
       filters: { all: 'All types', none: 'Type not set' },
       // Type labels in this order first, then any other alphabetically.
       typeOrder: ['Basic Featured App', 'Featured Asset-Moving App', 'Featured Asset'],
-      columns: { app: 'App', type: 'Featured App type', status: 'Status', record: 'Request' },
+      columns: { app: 'App', type: 'Featured App type', status: 'Status', record: 'Public record' },
       // One table per status, in this order. `heading` titles the table,
       // `label` and `tone` make the pill, `since` heads the date column.
       statusOrder: ['featured', 'provisional', 'in_review', 'received', 'on_hold', 'not_approved', 'revoked', 'withdrawn', 'closed_process'],
@@ -234,9 +234,10 @@
       typeNotSet: 'Not set yet',
       sinceBy: 'By {date}',  // sinceExact false: the app reached its status on or before that day
       // `record` is the FA Link on Monday: the app's request on the tokenomics
-      // mailing list. Approvals themselves are announced, in batches, on the
-      // tokenomics-announce list (TEXT.featured.about.announcements).
+      // mailing list. `announcement` is the message on tokenomics-announce
+      // that links that request, when the backend has seen one.
       record: 'Request ↗',
+      announcement: 'Announcement ↗',
       noRecord: 'Not linked',  // an approved (or revoked) app without a request link
       partyId: 'Party ID',
       noPartyId: 'No Party ID on file',
@@ -252,7 +253,7 @@
       feed: {
         heading: 'Use this board in your tools',
         text: 'The same board is available as JSON and as a CSV file, for monitoring and automations. It refreshes every 10 minutes.',
-        fields: 'Each application has: name, type, status, since, sinceExact, partyIds and record. status is one of featured, provisional, in_review, received, on_hold, not_approved, revoked, withdrawn and closed_process; since is the date the application reached it; record is the link to the app\'s request on the tokenomics mailing list, for apps that were approved.',
+        fields: 'Each application has: name, type, status, since, sinceExact, partyIds, record and announcement. status is one of featured, provisional, in_review, received, on_hold, not_approved, revoked, withdrawn and closed_process; since is the date the application reached it; record is the link to the app\'s request on the tokenomics mailing list, for apps that were approved, and announcement the message on tokenomics-announce that announced it, or null.',
         copy: 'Copy',
         copyName: 'Copy the JSON feed address'
       },
@@ -263,7 +264,7 @@
           'Shown for each application: its name, Featured App type, status, the date it reached that status and its Party ID, plus a link to its request on the tokenomics mailing list once approved. Nothing else from it.',
           '"By 7 Jul 2026" means the application reached its status on or before that day: the records of when a status changed start in July 2026.'
         ],
-        announcements: 'Approvals, pauses and removals are announced on {link}.',
+        announcements: 'Approvals, pauses and removals are announced on {link}. An app links to its announcement when that message links its request: so far, apps announced since late October 2026.',
         announcementsLink: 'the tokenomics-announce mailing list ↗',
         announcementsUrl: 'https://lists.sync.global/g/tokenomics-announce',
         apply: 'Applied and waiting? {link} with your email address.',
@@ -346,8 +347,8 @@
       // A DVP request's Status change, on the DVP page.
       dvpState: {
         in_review: 'In committee review',
-        with_tokenomics: 'Approved by the Featured App Committee',
-        approved: 'Approved by the Tokenomics Committee',
+        with_tokenomics: 'Approved by the Featured App Committee',  // before Dec 2026
+        approved: 'Approved',
         not_approved: 'Not approved',
         closed: 'Closed'
       },
@@ -436,13 +437,15 @@
         approved: {
           label: 'Approved', tone: 'ok',
           message: 'Your app has Featured App status.',
-          linkText: 'View your request on the tokenomics list ↗',  // to app.announcement: the FA Link, the request (https only)
+          linkText: 'View your request on the tokenomics list ↗',  // to app.request: the FA Link (https only)
+          announceText: 'View the announcement ↗',                  // to app.announcement, when known
           next: 'Nothing more is needed for this application.'
         },
         provisional: {
           label: 'Provisionally approved', tone: 'warn',
           message: 'Your app has Featured App status on a provisional basis: the committee set conditions for it, which are in our email.',
-          linkText: 'View your request on the tokenomics list ↗',  // to app.announcement: the FA Link, the request (https only)
+          linkText: 'View your request on the tokenomics list ↗',  // to app.request: the FA Link (https only)
+          announceText: 'View the announcement ↗',                  // to app.announcement, when known
           next: "Keep to the conditions in our email. If one isn't met, the committee can revoke Featured App status. We'll email you if anything about your status changes."
         },
         on_hold: {
@@ -565,15 +568,12 @@
       recordLink: '{url} ↗',
 
       // DVP states (from the DVP board's Status column). Unknown: in_review.
+      // The Tokenomics step was dropped (Dec 2026): the Featured App Committee
+      // decides, so an older answer's with_tokenomics shows as in_review.
       states: {
         in_review: {
           label: 'In committee review', tone: 'info',
-          message: 'The Featured App Committee is reviewing your request. If it approves, the request goes to the Tokenomics Committee for final approval.'
-        },
-        with_tokenomics: {
-          label: 'With Tokenomics Committee', tone: 'info',
-          message: 'The Featured App Committee approved your request. The Tokenomics Committee is doing the final review.',
-          next: 'Once the Tokenomics Committee approves, the final approval date appears on this page.'
+          message: 'The Featured App Committee is reviewing your request. Once it approves, the approval date appears on this page.'
         },
         approved: {
           label: 'Approved', tone: 'ok',
@@ -581,7 +581,7 @@
         },
         not_approved: {
           label: 'Not approved', tone: 'bad',
-          message: 'The committees did not approve this request.',
+          message: 'The committee did not approve this request.',
           contact: true
         },
         closed: {
@@ -592,7 +592,6 @@
       steps: {
         received: 'Request received',
         committee: 'Featured App Committee review',
-        tokenomics: 'Tokenomics Committee review',
         approved: 'Approved'
       },
       details: {
@@ -1295,20 +1294,11 @@
       return steps;
     }
 
-    // Featured App Committee review: in progress, or approved once it moved on.
-    if (state === 'in_review') {
-      steps.push(step('committee', 'current', titles.committee, details.inProgress));
-    } else {
+    // Featured App Committee review: in progress, or done once approved.
+    if (state === 'approved') {
       steps.push(step('committee', 'done', titles.committee, details.approved));
-    }
-
-    // Tokenomics Committee review.
-    if (state === 'with_tokenomics') {
-      steps.push(step('tokenomics', 'current', titles.tokenomics, details.inProgress));
-    } else if (state === 'approved') {
-      steps.push(step('tokenomics', 'done', titles.tokenomics, details.approved));
     } else {
-      steps.push(step('tokenomics', 'todo', titles.tokenomics, details.notStarted));
+      steps.push(step('committee', 'current', titles.committee, details.inProgress));
     }
 
     // Final approval, with its date.
@@ -1786,14 +1776,31 @@
   /** What goes under the FA status message: a link or the contact line, or nothing. */
   function faStatusExtra(app, state, words) {
     if (FA_FEATURED.indexOf(state) !== -1) {
-      const announcement = parseHttpsUrl(app.announcement);
-      return announcement ? externalLink(announcement, words.linkText, 'status-action') : null;
+      const links = requestLinks(app);
+      return [
+        links.announcement ? externalLink(links.announcement, words.announceText, 'status-action') : null,
+        links.request ? externalLink(links.request, words.linkText, 'status-action') : null
+      ];
     }
     if (state === 'closed_process') {
       const reapply = parseHttpsUrl(CONFIG.reapplyUrl);
       return reapply ? externalLink(reapply, words.linkText, 'status-action p-btn') : null;
     }
     return words.contact ? contactLine() : null;
+  }
+
+  /**
+   * An approved app's two public links: its request on the tokenomics list
+   * (app.request) and its announcement on tokenomics-announce
+   * (app.announcement). Before 10 Dec 2026 the backend sent the request as
+   * `announcement` and had no `request`; that answer still reads right.
+   */
+  function requestLinks(app) {
+    const current = hasOwn(app, 'request');
+    return {
+      request: parseHttpsUrl(current ? app.request : app.announcement),
+      announcement: current ? parseHttpsUrl(app.announcement) : null
+    };
   }
 
   /** What goes under "What happens next": for a declined application, "Apply again" and the contact line. */
@@ -1905,8 +1912,10 @@
         entry = { title: h.faType, detail: textOf(e.text) };
       } else if (e.kind === 'dvp_status' && hasOwn(TEXT.fa.dvpStatus.states, to)) {
         entry = { title: h.dvpStatus, detail: TEXT.fa.dvpStatus.states[to].label };
-      } else if (e.kind === 'dvp_state' && hasOwn(TEXT.dvp.states, to)) {
-        entry = { title: h.dvpRequest, detail: joinParts([nameOf(textOf(e.request)), TEXT.dvp.states[to].label]) };
+      } else if (e.kind === 'dvp_state' && (hasOwn(TEXT.dvp.states, to) || hasOwn(h.dvpState, to))) {
+        // A state the page no longer shows (with_tokenomics, before Dec 2026) keeps its history wording.
+        const label = hasOwn(TEXT.dvp.states, to) ? TEXT.dvp.states[to].label : h.dvpState[to];
+        entry = { title: h.dvpRequest, detail: joinParts([nameOf(textOf(e.request)), label]) };
       }
       const at = historyTime(e.at);
       if (entry && at) events.push(Object.assign(entry, at));
@@ -1931,7 +1940,9 @@
       const to = textOf(e.to);
       if (e.kind !== 'dvp_state' || textOf(e.request) !== id || !hasOwn(h.dvpState, to)) return;
       const at = historyTime(e.at);
-      if (at) events.push(Object.assign({ title: h.dvpState[to], detail: fillText(h.statusDetail, { status: TEXT.dvp.states[to].label }) }, at));
+      // A state the page no longer shows (with_tokenomics, before Dec 2026) has a title but no status line.
+      const detail = hasOwn(TEXT.dvp.states, to) ? fillText(h.statusDetail, { status: TEXT.dvp.states[to].label }) : '';
+      if (at) events.push(Object.assign({ title: h.dvpState[to], detail: detail }, at));
     });
     const received = historyDay(request.submitted);
     if (received) events.push(Object.assign({ title: h.dvpReceived, detail: '' }, received));
@@ -2372,6 +2383,7 @@
     const since = date && app.sinceExact === false ? fillText(w.sinceBy, { date: date }) : date;
     const announced = BOARD_ANNOUNCED.indexOf(app.status) !== -1;
     const record = announced ? parseHttpsUrl(app.record) : null;
+    const announcement = announced ? parseHttpsUrl(app.announcement) : null;
     const ids = partyIdsOf(app);
     const label = function (text) { return el('span', { class: 'visually-hidden', text: text + ': ' }); };
     return el('li', { class: 'pub-row', 'data-status': app.status }, [
@@ -2381,7 +2393,8 @@
       el('span', { class: 'pub-since' }, [label(words.since), since || '—']),
       el('span', { class: 'pub-record' }, announced ? [
         label(w.columns.record),
-        record ? externalLink(record, w.record) : el('span', { class: 'muted', text: w.noRecord })
+        announcement ? externalLink(announcement, w.announcement) : null,
+        record ? externalLink(record, w.record) : (announcement ? null : el('span', { class: 'muted', text: w.noRecord }))
       ] : null),
       el('div', { class: 'pub-party' }, ids.length ? ids.map(function (id) {
         return el('span', { class: 'pub-party-row' }, [

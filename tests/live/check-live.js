@@ -32,7 +32,19 @@ const EMAIL_FIND = /[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 // ---------------------------------------------------------------- guarded, real UrlFetchApp
 let queries = 0;
 
+const FEED_URL = 'https://lists.sync.global/g/tokenomics-announce/rss';
+let feedReads = 0;
+
 function realFetch(req) {
+  // The announcements feed: a plain GET, never with the Monday token.
+  if (req.url === FEED_URL) {
+    if (JSON.stringify(req.options || {}).indexOf(TOKEN) !== -1) throw new Error('SAFETY: the Monday token must not go to the feed');
+    feedReads++;
+    const feed = spawnSync('curl', ['-sL', '--max-time', '30', '-w', '\n%{http_code}', FEED_URL], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    if (feed.status !== 0) throw new Error('curl failed (' + feed.status + ')');
+    const cutAt = feed.stdout.lastIndexOf('\n');
+    return { code: Number(feed.stdout.slice(cutAt + 1)), body: feed.stdout.slice(0, cutAt), headers: {} };
+  }
   const query = String(req.payload.query || '');
   if (!/^\s*query\b/.test(query) || /\bmutation\b/.test(query)) throw new Error('SAFETY: only read queries are allowed');
   queries++;
@@ -110,7 +122,7 @@ answers.split('\n').forEach((line) => {
   (body.apps || []).forEach((a) => { Object.keys(a).forEach((k) => keys.add('app.' + k)); (a.dvp || []).forEach((d) => Object.keys(d).forEach((k) => keys.add('dvp.' + k))); });
 });
 const allowed = ['app.id', 'app.name', 'app.institution', 'app.type', 'app.faType', 'app.dvpStatus', 'app.submitted', 'app.state', 'app.lock', 'app.partyId',
-  'app.website', 'app.announcement', 'app.update', 'app.updated', 'app.dvp', 'app.history', 'dvp.id', 'dvp.name', 'dvp.state', 'dvp.submitted', 'dvp.finalApproval',
+  'app.website', 'app.request', 'app.announcement', 'app.update', 'app.updated', 'app.dvp', 'app.history', 'dvp.id', 'dvp.name', 'dvp.state', 'dvp.submitted', 'dvp.finalApproval',
   'dvp.requestUrl', 'dvp.requestRef', 'dvp.updated'];
 check('answers carry only allow-listed fields', Array.from(keys).every((k) => allowed.indexOf(k) !== -1), keys.size + ' distinct fields');
 
@@ -139,7 +151,7 @@ check('history events carry only known kinds and fields, and DVP events belong t
   events + ' events on ' + withHistory + ' apps: ' + JSON.stringify(kinds));
 
 // 3c. The public board (?view=featured): every application, only public fields, no address, well-formed Party IDs.
-const PUBLIC_FIELDS = 'name,type,status,since,sinceExact,partyIds,record';
+const PUBLIC_FIELDS = 'name,type,status,since,sinceExact,partyIds,record,announcement';
 const PARTY_ID = /^[A-Za-z0-9_-](?:[A-Za-z0-9_-]|:(?!:)){0,184}::1220[0-9a-f]{64}$/;
 const featured = JSON.parse(env.call('doGet', { parameter: { view: 'featured' } }).getContent());
 const featuredApps = Array.isArray(featured.apps) ? featured.apps : [];
@@ -148,8 +160,11 @@ featuredApps.forEach((a) => { byStatus[a.status] = (byStatus[a.status] || 0) + 1
 check('the public board has every application, with only public fields',
   featuredApps.length > 0 && featuredApps.length === stats.listed && stats.listed === stats.faRows && featuredApps.every((a) => Object.keys(a).join() === PUBLIC_FIELDS),
   stats.listed + ' applications ' + JSON.stringify(byStatus) + ', ' + stats.partyIdUnreadable + ' whose Party ID cell holds no well-formed ID');
-check('only approved (or revoked) apps carry an announcement link',
-  featuredApps.every((a) => a.record === null || ['featured', 'provisional', 'revoked'].indexOf(a.status) !== -1));
+const APPROVED = ['featured', 'provisional', 'revoked'];
+check('only approved (or revoked) apps carry a request link', featuredApps.every((a) => a.record === null || APPROVED.indexOf(a.status) !== -1));
+check('announcement links are tokenomics-announce messages, for approved apps only',
+  featuredApps.every((a) => a.announcement === null || (APPROVED.indexOf(a.status) !== -1 && /^https:\/\/lists\.sync\.global\/g\/tokenomics-announce\/message\/\d+$/.test(a.announcement))),
+  stats.announced + ' apps with an announcement, from ' + feedReads + ' feed read(s)' + (stats.announceError ? ', feed error ' + stats.announceError : ''));
 check('every Party ID on the public board is well formed', featuredApps.every((a) => a.partyIds.every((id) => PARTY_ID.test(id))),
   featuredApps.reduce((n, a) => n + a.partyIds.length, 0) + ' IDs');
 const csv = env.call('doGet', { parameter: { view: 'featured', format: 'csv' } }).getContent();
@@ -170,7 +185,8 @@ env.post({ email: 'nobody-' + Date.now() + '@example.invalid' });
 check('doPost for an unknown address sends nothing and answers the same', env.mail.sent.length === 1);
 
 // 5. Never a write.
-check('no mutation was ever sent (every request was a read query)', env.requests.every((r) => /^\s*query\b/.test(r.payload.query)), queries + ' queries');
+check('no mutation was ever sent (every Monday request was a read query)', env.requests.filter((r) => r.url !== FEED_URL).every((r) => /^\s*query\b/.test(r.payload.query)), queries + ' queries');
+check('the feed was read without the Monday token', env.requests.filter((r) => r.url === FEED_URL).every((r) => JSON.stringify(r).indexOf(TOKEN) === -1), feedReads + ' read(s)');
 
 const failed = results.filter((r) => !r.ok).length;
 console.log('\n' + (failed ? failed + ' CHECK(S) FAILED' : 'ALL ' + results.length + ' CHECKS PASSED'));

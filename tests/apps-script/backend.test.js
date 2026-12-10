@@ -18,7 +18,7 @@ const ALLOWED_FA = ['text_mm4k2vch', 'color_mm4kmej3', 'color_mm4kpp3q', 'date_m
 const EMAIL_COLUMNS = ['email_mm4ke170', 'text_mm4kvrar'];
 const ALLOWED_DVP = ['date_mm8dsx4y', 'date_mm8dm7a0', 'link_mm8rp25j', 'color_mm8dhgvr'];
 const APP_KEYS = ['id', 'name', 'institution', 'type', 'faType', 'dvpStatus', 'submitted', 'state', 'lock', 'partyId',
-  'website', 'announcement', 'update', 'updated', 'dvp', 'history'];
+  'website', 'request', 'announcement', 'update', 'updated', 'dvp', 'history'];
 const DVP_KEYS = ['id', 'name', 'state', 'submitted', 'finalApproval', 'requestUrl', 'requestRef', 'updated'];
 
 /** Seven FA rows and four DVP requests covering the interesting cases. */
@@ -123,6 +123,7 @@ test('board labels map to state keys; unknown labels fall back and are counted',
   assert.equal(stats.unknownLabels.fa['Brand New'], 1);
   assert.equal(env.call('faState_', 'toString', stats), 'in_review', 'no prototype lookups');
 
+  assert.equal(env.call('dvpState_', 'Apporval'), 'approved', 'the board\'s label since Dec 2026');
   assert.equal(env.call('dvpState_', 'Tokenomics Apporval'), 'approved');
   assert.equal(env.call('dvpState_', 'Tokenomics Approval'), 'approved');
   assert.equal(env.call('dvpState_', 'FAAC Approval'), 'with_tokenomics');
@@ -224,13 +225,14 @@ test('the answer holds only allow-listed fields, links are https-only, approval-
   assert.deepEqual(swap, {
     id: '101', name: 'Harbor Swap', institution: 'Harbor Labs', type: 'Non-Issuer', faType: 'Basic Featured App', dvpStatus: 'faac_approved', submitted: '2026-09-01',
     state: 'in_review', lock: { verified: '2026-09-10', amountMillions: 1.5, confirmed: false },
-    partyId: 'harbor::1220abcd', website: 'https://harbor.example', announcement: null,
+    partyId: 'harbor::1220abcd', website: 'https://harbor.example', request: null, announcement: null,
     update: { kind: 'office_hours', date: '2026-11-12' }, updated: '2026-10-20',
     dvp: [{ id: '9003', name: 'Harbor Swap (Aug request)', state: 'with_tokenomics', submitted: '2026-08-20', finalApproval: null, requestUrl: null, requestRef: null, updated: null }],
     history: []
   });
   assert.equal(vault.state, 'approved');
-  assert.equal(vault.announcement, 'https://lists.example/vault');
+  assert.equal(vault.request, 'https://lists.example/vault');
+  assert.equal(vault.announcement, null, 'no feed: no announcement');
   assert.equal(vault.website, null, 'javascript: URL dropped');
 
   const orbit = appsOf(env, 'dev@orbit.example')[0];
@@ -270,8 +272,9 @@ test('nothing is ever written to Monday', () => {
   env.get(env.tokenFor('bob@harbor.example'));
   assert.equal(monday.mutations, 0);
   assert.ok(monday.queries > 0);
-  env.requests.forEach((r) => assert.match(r.payload.query, /^query /));
-  env.requests.forEach((r) => assert.equal(r.options.headers['API-Version'], '2026-10'));
+  const mondayRequests = env.requests.filter((r) => r.url === 'https://api.monday.com/v2');
+  mondayRequests.forEach((r) => assert.match(r.payload.query, /^query /));
+  mondayRequests.forEach((r) => assert.equal(r.options.headers['API-Version'], '2026-10'));
 });
 
 test('the cache: 64 shards in one putAll, 6-hour expiry, removed addresses lose access on the next run', () => {
@@ -295,7 +298,7 @@ test('reads every page of a large board', () => {
   const { env } = setupEnv({ fa: fa, dvp: [] });
   const stats = env.call('refresh');
   assert.equal(stats.faRows, 1203);
-  assert.equal(env.requests.filter((r) => /next_items_page/.test(r.payload.query)).length, 2);
+  assert.equal(env.requests.filter((r) => r.payload && /next_items_page/.test(r.payload.query)).length, 2);
   assert.equal(appsOf(env, 'u1202@many.example')[0].name, 'App 1202');
 });
 
@@ -307,7 +310,7 @@ const PID_A = 'harborvault-1::1220' + 'a'.repeat(64);
 const PID_B = 'lumen_wallet::1220' + '0123456789abcdef'.repeat(4);
 const PID_C = 'lumen-ops::1220' + 'f'.repeat(64);
 const PID_D = 'copper-bridge::1220' + '9'.repeat(64);
-const PUBLIC_KEYS = ['name', 'type', 'status', 'since', 'sinceExact', 'partyIds', 'record'];
+const PUBLIC_KEYS = ['name', 'type', 'status', 'since', 'sinceExact', 'partyIds', 'record', 'announcement'];
 
 /** The fixture with Party IDs, FA Types, a provisional and a revoked app, for the public list. */
 function publicFixture() {
@@ -353,15 +356,15 @@ test('partyIdsOf_ finds well-formed Canton party IDs only, in order, without rep
   assert.equal(ids(six).length, 5, 'capped');
 });
 
-test('"2b-Provisional" (if the committee adds it) is provisional, and its announcement is sent', () => {
+test('"2b-Provisional" (if the committee adds it) is provisional, and its request link is sent', () => {
   const { env } = setupEnv(publicFixture());
   assert.equal(env.call('faState_', '2b-Provisional'), 'provisional');
   env.call('refresh');
   const tidepool = appsOf(env, 'team@tidepool.example')[0];
   assert.equal(tidepool.state, 'provisional');
-  assert.equal(tidepool.announcement, 'https://lists.example/tidepool');
-  assert.equal(appsOf(env, 'team@copper.example')[0].announcement, 'https://lists.example/copper', 'revoked: on the public list, so its announcement too');
-  assert.equal(appsOf(env, 'dev@orbit.example')[0].announcement, null, 'not approved: no announcement');
+  assert.equal(tidepool.request, 'https://lists.example/tidepool');
+  assert.equal(appsOf(env, 'team@copper.example')[0].request, 'https://lists.example/copper', 'revoked: on the public list, so its request too');
+  assert.equal(appsOf(env, 'dev@orbit.example')[0].request, null, 'not approved: no request link');
 });
 
 test('public board: every application, by status then newest first, with only the public fields', () => {
@@ -377,18 +380,18 @@ test('public board: every application, by status then newest first, with only th
   assert.deepEqual(Object.keys(body), ['updated', 'apps']);
   assert.match(body.updated, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   body.apps.forEach((app) => assert.deepEqual(Object.keys(app), PUBLIC_KEYS));
-  const imported = { since: '2026-07-07', sinceExact: false, partyIds: [], record: null };
+  const imported = { since: '2026-07-07', sinceExact: false, partyIds: [], record: null, announcement: null };
   assert.deepEqual(body.apps, [
-    { name: 'Harbor Vault', type: 'Featured Asset-Moving App', status: 'featured', since: '2026-11-13', sinceExact: true, partyIds: [PID_A], record: 'https://lists.example/vault' },
-    { name: 'Lumen Wallet', type: null, status: 'featured', since: '2026-07-07', sinceExact: false, partyIds: [PID_B, PID_C], record: null },
-    { name: 'Tidepool DEX', type: 'Basic Featured App', status: 'provisional', since: '2026-11-14', sinceExact: true, partyIds: [], record: 'https://lists.example/tidepool' },
+    { name: 'Harbor Vault', type: 'Featured Asset-Moving App', status: 'featured', since: '2026-11-13', sinceExact: true, partyIds: [PID_A], record: 'https://lists.example/vault', announcement: null },
+    { name: 'Lumen Wallet', type: null, status: 'featured', since: '2026-07-07', sinceExact: false, partyIds: [PID_B, PID_C], record: null, announcement: null },
+    { name: 'Tidepool DEX', type: 'Basic Featured App', status: 'provisional', since: '2026-11-14', sinceExact: true, partyIds: [], record: 'https://lists.example/tidepool', announcement: null },
     // "1b-…tokenomics" counts as in review now; not approved yet, so no announcement although its FA Link is filled in.
-    { name: 'Harbor Swap', type: 'Basic Featured App', status: 'in_review', since: '2026-10-20', sinceExact: true, partyIds: [], record: null },
+    { name: 'Harbor Swap', type: 'Basic Featured App', status: 'in_review', since: '2026-10-20', sinceExact: true, partyIds: [], record: null, announcement: null },
     Object.assign({ name: 'Lumen Pay', type: null, status: 'in_review' }, imported), // an unknown label counts as in review
     Object.assign({ name: 'No Contact App', type: null, status: 'in_review' }, imported),
     Object.assign({ name: 'Quillpoint Vaults', type: null, status: 'in_review' }, imported),
     Object.assign({ name: 'Orbit Ledger', type: null, status: 'not_approved' }, imported),
-    { name: 'Copper Bridge', type: 'Featured Asset', status: 'revoked', since: '2026-11-18', sinceExact: true, partyIds: [PID_D], record: 'https://lists.example/copper' }
+    { name: 'Copper Bridge', type: 'Featured Asset', status: 'revoked', since: '2026-11-18', sinceExact: true, partyIds: [PID_D], record: 'https://lists.example/copper', announcement: null }
   ]);
 
   // Nothing private: no address, institution, sentinel, malformed Party ID or unapproved announcement.
@@ -406,15 +409,108 @@ test('public board as CSV: one line per application, quoted where needed, never 
   assert.equal(out.getMimeType(), 'text/csv');
   assert.equal(out.getFileName(), 'featured-app-board.csv');
   const lines = out.getContent().split('\r\n');
-  assert.equal(lines[0], 'name,type,status,since,since_exact,party_ids,record');
-  assert.equal(lines[1], 'Harbor Vault,Featured Asset-Moving App,featured,2026-11-13,true,' + PID_A + ',https://lists.example/vault');
-  assert.equal(lines[2], 'Lumen Wallet,,featured,2026-07-07,false,' + PID_B + ' ' + PID_C + ',');
-  assert.equal(lines[3], '"\'=HYPERLINK(""https://evil.example"",""Win, now"")",,featured,2026-01-02,true,,');
-  assert.equal(lines[4], 'Tidepool DEX,Basic Featured App,provisional,2026-11-14,true,,https://lists.example/tidepool');
-  assert.equal(lines[9], 'Orbit Ledger,,not_approved,2026-07-07,false,,');
-  assert.equal(lines[10], 'Copper Bridge,Featured Asset,revoked,2026-11-18,true,' + PID_D + ',https://lists.example/copper');
+  assert.equal(lines[0], 'name,type,status,since,since_exact,party_ids,record,announcement');
+  assert.equal(lines[1], 'Harbor Vault,Featured Asset-Moving App,featured,2026-11-13,true,' + PID_A + ',https://lists.example/vault,');
+  assert.equal(lines[2], 'Lumen Wallet,,featured,2026-07-07,false,' + PID_B + ' ' + PID_C + ',,');
+  assert.equal(lines[3], '"\'=HYPERLINK(""https://evil.example"",""Win, now"")",,featured,2026-01-02,true,,,');
+  assert.equal(lines[4], 'Tidepool DEX,Basic Featured App,provisional,2026-11-14,true,,https://lists.example/tidepool,');
+  assert.equal(lines[9], 'Orbit Ledger,,not_approved,2026-07-07,false,,,');
+  assert.equal(lines[10], 'Copper Bridge,Featured Asset,revoked,2026-11-18,true,' + PID_D + ',https://lists.example/copper,');
   assert.equal(lines[11], '', 'ends with a line break');
   assert.equal(lines.length, 12);
+});
+
+// ---------------------------------------------------------------------------
+// Announcements (the tokenomics-announce RSS feed, not Monday)
+// ---------------------------------------------------------------------------
+
+const REQ = (n) => 'https://lists.sync.global/g/tokenomics/message/' + n;
+const ANN = (n) => 'https://lists.sync.global/g/tokenomics-announce/message/' + n;
+const escapeXml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** An RSS feed like the list's, newest first: [[announcement number, html body], ...]. */
+function feed(items) {
+  return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>tokenomics-announce</title>' +
+    items.map(([n, body]) => '<item><title>Tokenomics Outcomes</title><link>' + ANN(n) + '</link><description>' +
+      escapeXml(body) + '</description></item>').join('') + '</channel></rss>';
+}
+
+/** The public fixture with Harbor Vault's FA Link pointing at request 1484. */
+function announcedFixture() {
+  const data = publicFixture();
+  data.fa[1] = faItem({
+    id: 102, name: 'Harbor Vault', institution: 'Harbor Labs', email: 'alice@harbor.example', status: '2-Approved',
+    statusChangedAt: '2026-11-13T15:00:00Z', faType: 'Featured Asset-Moving App', partyId: PID_A, submitted: '2026-10-01', announcement: REQ(1484)
+  });
+  return data;
+}
+
+const boardApp = (env, name) => JSON.parse(env.call('doGet', { parameter: { view: 'featured' } }).getContent()).apps.find((a) => a.name === name);
+
+test('announcements: a request keeps its first announcement; only links to tokenomics requests count', () => {
+  const { env } = setupEnv();
+  const known = {};
+  const xml = feed([
+    [415, '<h3>Featured App Paused</h3><a href="' + REQ(1484) + '">Harbor Vault</a>'],
+    [412, '<h3>Featured App Approvals</h3><a href="' + REQ(1484) + '">Harbor Vault</a> <a href="' + REQ(1485) + '">Copper</a> <a href="' + ANN(300) + '">an older digest</a>'],
+    [411, 'No Featured App news this week.']
+  ]);
+  assert.equal(env.call('addAnnouncements_', known, xml), 2);
+  assert.deepEqual(Object.assign({}, known), { 1484: 412, 1485: 412 }, 'the approval, not the later pause notice');
+  assert.equal(env.call('addAnnouncements_', known, xml), 0, 'nothing new the second time');
+  assert.equal(env.call('announcementOf_', REQ(1484), known), ANN(412));
+  assert.equal(env.call('announcementOf_', REQ(1484) + '?p=1', known), ANN(412));
+  assert.equal(env.call('announcementOf_', REQ(7), known), null);
+  assert.equal(env.call('announcementOf_', 'https://lists.example/vault', known), null);
+  assert.equal(env.call('announcementOf_', null, known), null);
+  assert.equal(env.call('addAnnouncements_', {}, '<rss><item><link>https://evil.example/message/1</link><description>' + REQ(9) + '</description></item></rss>'), 0, 'only items of the announce list');
+});
+
+test('announcements: the board and the applicant page link an approved app\'s announcement; the feed is read at most hourly, without credentials', () => {
+  const data = announcedFixture();
+  data.feed = feed([[412, '<a href="' + REQ(1484) + '">Harbor Vault</a> <a href="' + REQ(2001) + '">An app in review</a>']]);
+  const { env, monday } = setupEnv(data);
+  const stats = env.call('refresh');
+  assert.equal(stats.announced, 1);
+  assert.equal(stats.announcementsAdded, 2);
+  assert.equal(boardApp(env, 'Harbor Vault').record, REQ(1484));
+  assert.equal(boardApp(env, 'Harbor Vault').announcement, ANN(412));
+  assert.equal(boardApp(env, 'Lumen Wallet').announcement, null);
+  assert.equal(boardApp(env, 'Orbit Ledger').announcement, null, 'never for an app that was not approved');
+  const mine = appsOf(env, 'alice@harbor.example').find((a) => a.id === '102');
+  assert.equal(mine.request, REQ(1484));
+  assert.equal(mine.announcement, ANN(412));
+  assert.deepEqual(JSON.parse(env.props.ANNOUNCEMENTS), { 1484: 412, 2001: 412 });
+
+  // A plain GET to the feed, never with the Monday token.
+  const feedRequests = env.requests.filter((r) => r.url === 'https://lists.sync.global/g/tokenomics-announce/rss');
+  assert.equal(feedRequests.length, 1);
+  assert.ok(JSON.stringify(feedRequests[0]).indexOf('test-token-xyz') === -1);
+  assert.ok(!(feedRequests[0].options.headers && feedRequests[0].options.headers.Authorization));
+
+  // Within the hour it isn't read again; once read again, a pair stays after its message leaves the feed.
+  monday.feed = feed([]);
+  env.call('refresh');
+  assert.equal(monday.feedRequests, 1);
+  env.cache.evict('fa2:ann');
+  env.call('refresh');
+  assert.equal(monday.feedRequests, 2);
+  assert.equal(boardApp(env, 'Harbor Vault').announcement, ANN(412));
+});
+
+test('announcements: when the feed can\'t be read, what was known stays and the refresh goes on', () => {
+  const data = announcedFixture();
+  data.feed = new Error('network down');
+  const { env } = setupEnv(data, { ANNOUNCEMENTS: JSON.stringify({ 1484: 412 }) });
+  const stats = env.call('refresh');
+  assert.equal(stats.announceError, 'fetch');
+  assert.equal(stats.listed, 9);
+  assert.equal(boardApp(env, 'Harbor Vault').announcement, ANN(412));
+  assert.match(env.logText(), /"announceError":"fetch"/);
+
+  const missing = setupEnv(announcedFixture(), { ANNOUNCEMENTS: 'not json' });
+  assert.equal(missing.env.call('refresh').announceError, 'http_404');
+  assert.equal(boardApp(missing.env, 'Harbor Vault').announcement, null);
 });
 
 test('public list: cached in chunks with the shards; a missing chunk is rebuilt under the lock', () => {

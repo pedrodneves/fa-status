@@ -139,6 +139,8 @@ function createFakeMonday(data) {
     queries: 0,
     mutations: 0,
     failNext: [], // queue of {code, body} answers returned before normal handling
+    feed: data.feed === undefined ? null : data.feed, // the tokenomics-announce RSS feed: a string, or null for a 404
+    feedRequests: 0,
     handle: (req) => handle(fake, req)
   };
   return fake;
@@ -157,6 +159,12 @@ function pick(item, columnIds) {
 }
 
 function handle(fake, req) {
+  // The announcements list's RSS feed (not Monday): a plain GET.
+  if (req.url === 'https://lists.sync.global/g/tokenomics-announce/rss') {
+    fake.feedRequests++;
+    if (fake.feed instanceof Error) throw fake.feed;
+    return fake.feed === null ? { code: 404, body: 'not found' } : { code: 200, body: fake.feed };
+  }
   if (fake.failNext.length) return fake.failNext.shift();
   const query = req.payload.query;
   const v = req.payload.variables || {};

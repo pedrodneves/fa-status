@@ -150,7 +150,7 @@ const FA_COLUMNS = {
   lockedAmount: 'numeric_mm4k6919', // Locked amount (Million) (numbers)
   partyId: 'long_text_mm4kq322',    // Party ID for the Featured Application (long text)
   website: 'link_mm4kmq24',         // Product Website (link)
-  announcement: 'link_mm6hfp5g',    // "FA Link" (link): shown only once approved
+  request: 'link_mm6hfp5g',         // "FA Link" (link): the app's request on the tokenomics list, shown only once approved
   sendEmail: 'color_mm6eay19'       // Send Email (status): which email the committee last sent
 };
 
@@ -234,7 +234,20 @@ const LOG_LABEL_MAX = 60;    // unknown labels as written to the log
 
 // The public board as a CSV file (GET ?view=featured&format=csv).
 const CSV_FILE_NAME = 'featured-app-board.csv';
-const CSV_COLUMNS = ['name', 'type', 'status', 'since', 'since_exact', 'party_ids', 'record'];
+const CSV_COLUMNS = ['name', 'type', 'status', 'since', 'since_exact', 'party_ids', 'record', 'announcement'];
+
+// Announcements. Approvals are announced on the tokenomics-announce list, in
+// digests whose approvals link each app's request on the tokenomics list.
+// Its RSS feed holds the last 20 messages; the pairs it shows (request ->
+// announcement) are remembered in a script property, so an app keeps its
+// link after the message leaves the feed. Monday is not involved.
+const ANNOUNCE_FEED_URL = 'https://lists.sync.global/g/tokenomics-announce/rss';
+const ANNOUNCE_URL_PREFIX = 'https://lists.sync.global/g/tokenomics-announce/message/';
+const REQUEST_URL_PREFIX = 'https://lists.sync.global/g/tokenomics/message/';
+const ANNOUNCE_PROPERTY = 'ANNOUNCEMENTS';          // {"<request number>": <announcement number>}
+const ANNOUNCE_PROPERTY_MAX_BYTES = 8500;           // a script property holds 9 KB: about 700 pairs
+const ANNOUNCE_CHECKED_KEY = CACHE_PREFIX + 'ann';  // set after reading the feed...
+const ANNOUNCE_CHECK_S = 3600;                      // ...so it is read at most once an hour
 
 // -----------------------------------------------------------------------------
 // The email that carries the link (the page's wording lives in docs/status.js)
@@ -310,9 +323,16 @@ const FA_HISTORY_STATUS_BY_LABEL = Object.assign({}, FA_STATE_BY_LABEL, {
   '0-Locked+Needs Review': 'in_review_locked'
 });
 
-/** DVP Status label -> state. The board's label really is spelled "Apporval"; both spellings work. */
+/**
+ * DVP Status label -> state. The board's labels really are spelled
+ * "Apporval"; both spellings work. Since Dec 2026 the board has New
+ * Submission, Apporval, Denied and Closed (no Tokenomics step); the older
+ * labels stay here for the history of earlier changes.
+ */
 const DVP_STATE_BY_LABEL = {
   'New Submission': 'in_review',
+  'Apporval': 'approved',
+  'Approval': 'approved',
   'FAAC Approval': 'with_tokenomics',
   'Tokenomics Apporval': 'approved',
   'Tokenomics Approval': 'approved',
@@ -638,7 +658,7 @@ function csvOutput_(list) {
   list.apps.forEach((app) => {
     lines.push([
       app.name, app.type, app.status, app.since, app.sinceExact ? 'true' : 'false',
-      (Array.isArray(app.partyIds) ? app.partyIds : []).join(' '), app.record
+      (Array.isArray(app.partyIds) ? app.partyIds : []).join(' '), app.record, app.announcement
     ].map(csvCell_).join(','));
   });
   return ContentService.createTextOutput(lines.join('\r\n') + '\r\n')
@@ -1232,12 +1252,15 @@ function buildViews_(cfg, stats) {
   const dvpRows = uniqueById_(readItems_(cfg, cfg.dvpBoardId, dvpReadColumnIds_()));
   stats.dvpRows = dvpRows.length;
 
+  stats.stage = 'announcements';
+  const announced = announcements_(stats);
+
   stats.stage = 'build';
   const dvpByApp = matchDvpToApps_(faRows, dvpRows, stats);
   const appsByToken = {};
   const featured = [];
   faRows.forEach((row) => {
-    const listed = toPublicView_(row, stats);
+    const listed = toPublicView_(row, stats, announced);
     if (listed) featured.push(listed);
 
     const emails = emailsOfRow_(row);
@@ -1245,7 +1268,7 @@ function buildViews_(cfg, stats) {
       stats.appsWithoutEmail++;
       return;
     }
-    const view = toApplicantView(row, dvpByApp.get(String(row.id)) || [], stats);
+    const view = toApplicantView(row, dvpByApp.get(String(row.id)) || [], stats, announced);
     stats.appsServed++;
     emails.forEach((email) => {
       const token = tokenFor_(cfg.secret, email);
@@ -1260,6 +1283,7 @@ function buildViews_(cfg, stats) {
   });
   stats.addresses = Object.keys(views).length;
   stats.listed = featured.length;
+  stats.announced = featured.filter((app) => app.announcement).length;
   stats.featured = featured.filter((app) => app.status === 'featured' || app.status === 'provisional').length;
   return {
     views: views,
@@ -1688,11 +1712,12 @@ function stateFor_(label, map, emptyState, unknownState, stats, bucket) {
  *
  *   id, name, institution, type, faType, dvpStatus, submitted, state,
  *   lock {verified, amountMillions, confirmed}, partyId,
- *   website, announcement, update {kind, date}, updated, dvp[]
+ *   website, request, announcement, update {kind, date}, updated, dvp[]
  *
  * Texts are capped and empty ones become null. Links are https-only,
- * otherwise null. announcement is only sent once the app was approved
- * (ANNOUNCED_STATES: approved, provisional, revoked). amountMillions is
+ * otherwise null. request (the FA Link) and announcement (announcementOf_)
+ * are only sent once the app was approved (ANNOUNCED_STATES: approved,
+ * provisional, revoked). amountMillions is
  * only set when above 0. lock.confirmed is true when the FA Status says the
  * lock is in place (FA_LOCKED_LABELS). doGet adds history (see 8b). updated
  * is the latest change among FA Status, Lock Verified and FA Link. dvp is
@@ -1701,11 +1726,13 @@ function stateFor_(label, map, emptyState, unknownState, stats, bucket) {
  * @param {Object} row Raw FA item {id, name, column_values}.
  * @param {Array<Object>=} dvpRows Raw DVP items matched to this app.
  * @param {Object=} stats Run stats, for unknown-label counting.
+ * @param {Object=} announced Request number -> announcement number (announcements_).
  * @return {Object} The application.
  */
-function toApplicantView(row, dvpRows, stats) {
+function toApplicantView(row, dvpRows, stats, announced) {
   const cols = columnMap_(row);
   const state = faState_(statusText_(cols[FA_COLUMNS.status]), stats);
+  const request = ANNOUNCED_STATES.indexOf(state) !== -1 ? httpsUrl_(linkOf_(cols[FA_COLUMNS.request]).url) : null;
   const amount = numberOf_(cols[FA_COLUMNS.lockedAmount]);
   const dvp = (Array.isArray(dvpRows) ? dvpRows : [])
       .map((dvpRow) => toDvpView_(dvpRow, stats))
@@ -1728,12 +1755,13 @@ function toApplicantView(row, dvpRows, stats) {
     },
     partyId: capText_(longTextOf_(cols[FA_COLUMNS.partyId]), PARTY_ID_MAX),
     website: httpsUrl_(linkOf_(cols[FA_COLUMNS.website]).url),
-    announcement: ANNOUNCED_STATES.indexOf(state) !== -1 ? httpsUrl_(linkOf_(cols[FA_COLUMNS.announcement]).url) : null,
+    request: request,
+    announcement: announcementOf_(request, announced),
     update: emailUpdate_(cols[FA_COLUMNS.sendEmail], stats),
     updated: latestChangeDate_([
       cols[FA_COLUMNS.status],
       cols[FA_COLUMNS.lockVerified],
-      cols[FA_COLUMNS.announcement]
+      cols[FA_COLUMNS.request]
     ]),
     dvp: dvp
   };
@@ -1846,12 +1874,15 @@ function compareNewestFirst_(a, b) {
  *   partyIds    the Canton party IDs in the Party ID cell (PARTY_ID_FIND_RE)
  *   record      the FA Link (the request on the tokenomics list), https only, and only
  *               for apps that were approved (ANNOUNCED_STATES)
+ *   announcement the message on tokenomics-announce that links that request
+ *               (announcementOf_), or null
  *
  * @param {Object} row Raw FA item {id, name, created_at, column_values}.
  * @param {Object=} stats Run stats (partyIdUnreadable).
+ * @param {Object=} announced Request number -> announcement number (announcements_).
  * @return {?Object} The entry, or null.
  */
-function toPublicView_(row, stats) {
+function toPublicView_(row, stats, announced) {
   const cols = columnMap_(row);
   const state = faState_(statusText_(cols[FA_COLUMNS.status])); // unknown labels are counted by toApplicantView
   if (!hasOwn_(PUBLIC_STATUS_BY_STATE, state)) return null; // every state is listed; kept as a guard
@@ -1860,6 +1891,7 @@ function toPublicView_(row, stats) {
   const partyText = longTextOf_(cols[FA_COLUMNS.partyId]);
   const partyIds = partyIdsOf_(partyText);
   if (partyText && !partyIds.length && stats) stats.partyIdUnreadable++;
+  const record = ANNOUNCED_STATES.indexOf(state) !== -1 ? httpsUrl_(linkOf_(cols[FA_COLUMNS.request]).url) : null;
   return {
     name: capText_(row && row.name, NAME_MAX),
     type: capText_(statusText_(cols[FA_COLUMNS.faType]), LABEL_MAX),
@@ -1867,8 +1899,96 @@ function toPublicView_(row, stats) {
     since: changed || (createdMs === null ? null : new Date(createdMs).toISOString().slice(0, 10)),
     sinceExact: Boolean(changed),
     partyIds: partyIds,
-    record: ANNOUNCED_STATES.indexOf(state) !== -1 ? httpsUrl_(linkOf_(cols[FA_COLUMNS.announcement]).url) : null
+    record: record,
+    announcement: announcementOf_(record, announced)
   };
+}
+
+/**
+ * What the tokenomics-announce feed has shown so far: request message number
+ * -> announcement message number. Reads the feed at most once an hour (a
+ * plain GET, no credentials) and remembers new pairs in the ANNOUNCEMENTS
+ * script property. Any failure keeps what was known; it never throws.
+ *
+ * @param {Object=} stats Run stats (announcementsAdded, announceError).
+ * @return {Object<string, number>} The pairs.
+ */
+function announcements_(stats) {
+  const props = PropertiesService.getScriptProperties();
+  let known = {};
+  try {
+    const parsed = JSON.parse(props.getProperty(ANNOUNCE_PROPERTY) || '{}');
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) known = parsed;
+  } catch (err) {
+    known = {};
+  }
+  const cache = CacheService.getScriptCache();
+  if (cache.get(ANNOUNCE_CHECKED_KEY)) return known;
+  cache.put(ANNOUNCE_CHECKED_KEY, '1', ANNOUNCE_CHECK_S);
+  try {
+    const response = UrlFetchApp.fetch(ANNOUNCE_FEED_URL, { method: 'get', muteHttpExceptions: true, followRedirects: true });
+    if (response.getResponseCode() !== 200) {
+      if (stats) stats.announceError = 'http_' + response.getResponseCode();
+      return known;
+    }
+    const added = addAnnouncements_(known, response.getContentText());
+    if (stats) stats.announcementsAdded = added;
+    if (added) {
+      const json = JSON.stringify(known);
+      if (json.length <= ANNOUNCE_PROPERTY_MAX_BYTES) props.setProperty(ANNOUNCE_PROPERTY, json);
+      else if (stats) stats.announceError = 'full';
+    }
+  } catch (err) {
+    if (stats) stats.announceError = 'fetch';
+  }
+  return known;
+}
+
+/**
+ * Adds to `known` the pairs in a tokenomics-announce RSS feed: for each
+ * message, every request on the tokenomics list it links. Messages are read
+ * oldest first and a request keeps its first announcement (its approval), so
+ * a later pause or revocation notice doesn't replace it.
+ *
+ * @param {Object<string, number>} known The pairs so far; changed in place.
+ * @param {string} xml The feed.
+ * @return {number} How many pairs were added.
+ */
+function addAnnouncements_(known, xml) {
+  const items = String(xml || '').match(/<item>[\s\S]*?<\/item>/g) || [];
+  let added = 0;
+  items.reverse().forEach((item) => {
+    const link = ((item.match(/<link>\s*([^<\s]+)\s*<\/link>/) || [])[1] || '');
+    if (link.indexOf(ANNOUNCE_URL_PREFIX) !== 0) return;
+    const announcement = link.slice(ANNOUNCE_URL_PREFIX.length);
+    if (!/^\d{1,9}$/.test(announcement)) return;
+    // "/g/tokenomics/message/" never matches the announce list's own "/g/tokenomics-announce/message/".
+    const requestRe = /https:\/\/lists\.sync\.global\/g\/tokenomics\/message\/(\d{1,9})/g;
+    let match;
+    while ((match = requestRe.exec(item)) !== null) {
+      if (!hasOwn_(known, match[1])) {
+        known[match[1]] = Number(announcement);
+        added++;
+      }
+    }
+  });
+  return added;
+}
+
+/**
+ * The announcement of the request at `requestUrl`, from `announced`, or null
+ * (no request link, a link of another form, or no announcement seen yet).
+ *
+ * @param {?string} requestUrl The FA Link, https only.
+ * @param {Object<string, number>=} announced The pairs (announcements_).
+ * @return {?string} The announcement's address.
+ */
+function announcementOf_(requestUrl, announced) {
+  if (!requestUrl || !announced || requestUrl.indexOf(REQUEST_URL_PREFIX) !== 0) return null;
+  const number = requestUrl.slice(REQUEST_URL_PREFIX.length).replace(/[/?#].*$/, '');
+  if (!/^\d{1,9}$/.test(number) || !hasOwn_(announced, number)) return null;
+  const target = Number(announced[number]);
+  return Number.isInteger(target) && target > 0 ? ANNOUNCE_URL_PREFIX + target : null;
 }
 
 /**
@@ -2384,6 +2504,9 @@ function newStats_(mode) {
     listed: 0,            // applications on the public board
     featured: 0,          // of those, apps with Featured App status (featured or provisional)
     partyIdUnreadable: 0, // of those listed, apps whose Party ID cell holds no well-formed ID
+    announced: 0,         // of those listed, apps with an announcement link
+    announcementsAdded: 0, // request -> announcement pairs learned from the feed this run
+    announceError: '',    // why the feed couldn't be read this run (http_<code>, fetch, full), or ''
     cacheLargestShard: 0, // bytes
     ms: 0,
     unknownLabels: { fa: {}, dvp: {}, dvpStatus: {}, email: {} }
@@ -2402,6 +2525,7 @@ function logRun_(stats, errorKind) {
   Object.keys(stats).forEach((key) => {
     if (typeof stats[key] === 'number') line[key] = stats[key];
   });
+  if (stats.announceError) line.announceError = String(stats.announceError);
   line.unknownLabels = {
     fa: countsOnly_(stats.unknownLabels.fa),
     dvp: countsOnly_(stats.unknownLabels.dvp),

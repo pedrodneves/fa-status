@@ -249,6 +249,24 @@ const ANNOUNCE_PROPERTY_MAX_BYTES = 8500;           // a script property holds 9
 const ANNOUNCE_CHECKED_KEY = CACHE_PREFIX + 'ann';  // set after reading the feed...
 const ANNOUNCE_CHECK_S = 3600;                      // ...so it is read at most once an hour
 
+// Older announcements, from before the feed reached: request message number ->
+// announcement message number, read once from the list's archive (messages
+// 1-287, up to 23 Feb 2026) and checked by hand. Older digests link a
+// request's topic rather than its message, so these were matched by the
+// app's party ID or by name; requests whose party ID also belongs to another
+// request were left out. They come first: a request's first announcement is
+// its approval. Messages 288-395 (Feb to Oct 2026) aren't here; the archive
+// stopped answering automated reads at 288.
+const ANNOUNCE_ARCHIVE = Object.freeze({
+  138: 110, 223: 105, 605: 219, 665: 228, 667: 231, 670: 231, 676: 233, 687: 236,
+  692: 236, 696: 236, 704: 250, 709: 240, 711: 243, 720: 262, 729: 243, 735: 258,
+  736: 249, 738: 255, 739: 257, 742: 250, 747: 255, 751: 257, 752: 258, 753: 252,
+  767: 258, 774: 257, 775: 261, 780: 274, 789: 257, 798: 257, 802: 263, 803: 258,
+  820: 261, 821: 258, 822: 258, 825: 263, 831: 267, 834: 263, 838: 266, 842: 267,
+  844: 284, 855: 271, 862: 271, 877: 271, 883: 274, 886: 276, 887: 276, 888: 286,
+  890: 276, 891: 280, 900: 287, 910: 284, 915: 286, 923: 286, 956: 257, 1109: 284
+});
+
 // -----------------------------------------------------------------------------
 // The email that carries the link (the page's wording lives in docs/status.js)
 // -----------------------------------------------------------------------------
@@ -1253,7 +1271,7 @@ function buildViews_(cfg, stats) {
   stats.dvpRows = dvpRows.length;
 
   stats.stage = 'announcements';
-  const announced = announcements_(stats);
+  const announced = Object.assign({}, announcements_(stats), ANNOUNCE_ARCHIVE);
 
   stats.stage = 'build';
   const dvpByApp = matchDvpToApps_(faRows, dvpRows, stats);

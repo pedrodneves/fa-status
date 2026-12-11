@@ -435,12 +435,12 @@ function feed(items) {
       escapeXml(body) + '</description></item>').join('') + '</channel></rss>';
 }
 
-/** The public fixture with Harbor Vault's FA Link pointing at request 1484. */
-function announcedFixture() {
+/** The public fixture with Harbor Vault's FA Link pointing at `request` (1484). */
+function announcedFixture(request = REQ(1484)) {
   const data = publicFixture();
   data.fa[1] = faItem({
     id: 102, name: 'Harbor Vault', institution: 'Harbor Labs', email: 'alice@harbor.example', status: '2-Approved',
-    statusChangedAt: '2026-11-13T15:00:00Z', faType: 'Featured Asset-Moving App', partyId: PID_A, submitted: '2026-10-01', announcement: REQ(1484)
+    statusChangedAt: '2026-11-13T15:00:00Z', faType: 'Featured Asset-Moving App', partyId: PID_A, submitted: '2026-10-01', announcement: request
   });
   return data;
 }
@@ -511,6 +511,24 @@ test('announcements: when the feed can\'t be read, what was known stays and the 
   const missing = setupEnv(announcedFixture(), { ANNOUNCEMENTS: 'not json' });
   assert.equal(missing.env.call('refresh').announceError, 'http_404');
   assert.equal(boardApp(missing.env, 'Harbor Vault').announcement, null);
+});
+
+test('announcements: older ones come from the archive list, which wins over a later notice in the feed', () => {
+  const data = announcedFixture(REQ(687));
+  data.feed = feed([[415, '<h3>Featured App Paused</h3><a href="' + REQ(687) + '">Harbor Vault</a>']]);
+  const { env } = setupEnv(data);
+  const stats = env.call('refresh');
+  assert.equal(boardApp(env, 'Harbor Vault').announcement, ANN(236), 'its approval (archive), not the pause notice (feed)');
+  assert.equal(appsOf(env, 'alice@harbor.example').find((a) => a.id === '102').announcement, ANN(236));
+  assert.equal(stats.announced, 1);
+  assert.deepEqual(JSON.parse(env.props.ANNOUNCEMENTS), { 687: 415 }, 'the property keeps only what the feed showed');
+
+  // Without the feed at all, the archive still applies.
+  const offline = announcedFixture(REQ(687));
+  offline.feed = new Error('network down');
+  const second = setupEnv(offline);
+  second.env.call('refresh');
+  assert.equal(boardApp(second.env, 'Harbor Vault').announcement, ANN(236));
 });
 
 test('public list: cached in chunks with the shards; a missing chunk is rebuilt under the lock', () => {

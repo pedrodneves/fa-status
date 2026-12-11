@@ -249,22 +249,29 @@ const ANNOUNCE_PROPERTY_MAX_BYTES = 8500;           // a script property holds 9
 const ANNOUNCE_CHECKED_KEY = CACHE_PREFIX + 'ann';  // set after reading the feed...
 const ANNOUNCE_CHECK_S = 3600;                      // ...so it is read at most once an hour
 
-// Older announcements, from before the feed reached: request message number ->
-// announcement message number, read once from the list's archive (messages
-// 1-287, up to 23 Feb 2026) and checked by hand. Older digests link a
-// request's topic rather than its message, so these were matched by the
-// app's party ID or by name; requests whose party ID also belongs to another
-// request were left out. They come first: a request's first announcement is
-// its approval. Messages 288-395 (Feb to Oct 2026) aren't here; the archive
-// stopped answering automated reads at 288.
+// Older announcements, from before the feed reaches: request message number ->
+// announcement message number, for messages 1-395 (up to 21 Oct 2026). Read
+// once from the list's archive (pages 1-287, then the archive's mbox export)
+// and checked by hand. Older digests often link a request's topic rather than
+// its message; those were matched by the app's party ID or name, leaving out
+// requests whose party ID also belongs to another request. A link to the
+// request itself wins over a party ID match. These come first: a request's
+// first announcement is its approval. Not here yet: approvals in the 10, 17
+// and 24 June and 8 July 2026 digests, whose message numbers the export
+// doesn't show (it has no numbers and two messages of the archive are missing).
 const ANNOUNCE_ARCHIVE = Object.freeze({
-  138: 110, 223: 105, 605: 219, 665: 228, 667: 231, 670: 231, 676: 233, 687: 236,
-  692: 236, 696: 236, 704: 250, 709: 240, 711: 243, 720: 262, 729: 243, 735: 258,
-  736: 249, 738: 255, 739: 257, 742: 250, 747: 255, 751: 257, 752: 258, 753: 252,
-  767: 258, 774: 257, 775: 261, 780: 274, 789: 257, 798: 257, 802: 263, 803: 258,
-  820: 261, 821: 258, 822: 258, 825: 263, 831: 267, 834: 263, 838: 266, 842: 267,
-  844: 284, 855: 271, 862: 271, 877: 271, 883: 274, 886: 276, 887: 276, 888: 286,
-  890: 276, 891: 280, 900: 287, 910: 284, 915: 286, 923: 286, 956: 257, 1109: 284
+  138: 110, 223: 105, 605: 219, 665: 228, 667: 231, 670: 231, 676: 233, 678: 233,
+  687: 236, 692: 236, 696: 236, 704: 250, 709: 240, 711: 243, 720: 262, 729: 243,
+  735: 258, 736: 249, 738: 255, 739: 257, 742: 250, 747: 255, 751: 257, 752: 258,
+  753: 252, 767: 258, 774: 257, 775: 261, 780: 274, 789: 257, 798: 257, 802: 263,
+  803: 258, 820: 261, 821: 258, 822: 258, 825: 263, 831: 267, 834: 263, 838: 266,
+  842: 267, 844: 284, 855: 271, 856: 387, 862: 271, 877: 271, 883: 274, 886: 276,
+  887: 276, 888: 286, 890: 276, 891: 280, 894: 293, 900: 287, 910: 284, 911: 301,
+  915: 286, 923: 286, 927: 306, 936: 299, 941: 299, 943: 301, 944: 301, 952: 301,
+  956: 257, 984: 306, 986: 311, 996: 306, 1031: 325, 1057: 369, 1101: 329, 1109: 284,
+  1132: 325, 1138: 395, 1190: 355, 1191: 362, 1241: 381, 1281: 383, 1282: 389, 1283: 392,
+  1284: 387, 1286: 392, 1288: 387, 1289: 392, 1291: 392, 1293: 387, 1297: 392, 1304: 387,
+  1312: 392, 1323: 392, 1324: 395, 1325: 392, 1340: 395, 1345: 395
 });
 
 // -----------------------------------------------------------------------------

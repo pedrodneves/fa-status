@@ -865,7 +865,7 @@ test('privacy meta tags, CSP, and no request other than the page and the API', a
   expect(external).toEqual([]);
 });
 
-test('no horizontal scroll at 360px; dark mode has a dark background', async ({ page }, testInfo) => {
+test('no horizontal scroll at 360px; the start page is dark', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await mockApi(page, one({ partyId: 'x'.repeat(300) }));
   await page.goto('/#' + TOKEN);
@@ -894,45 +894,21 @@ test('no horizontal scroll at 360px; dark mode has a dark background', async ({ 
   }
 });
 
-test('theme: follows the system until the button is pressed, then remembers the choice', async ({ page }, testInfo) => {
+test('theme: dark only, like the Canton Foundation website, whatever the system setting', async ({ page }, testInfo) => {
   await mockApi(page, one());
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/#' + TOKEN);
   await expect(page.locator('main h1')).toHaveText('Harbor Swap');
-  const button = page.locator('[data-theme-toggle]');
-  const html = page.locator('html');
-  await expect(html).not.toHaveAttribute('data-theme', /./);
   await expect(page.locator('.p-logo')).toBeVisible();
-  await expect(button).toHaveAttribute('aria-label', 'Switch to dark theme');
+  await expect(page.locator('[data-theme-toggle]')).toHaveCount(0);
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(await background()).toBe('rgb(255, 255, 252)');
+  expect(await background()).toBe('rgb(3, 2, 6)');
+  // Page titles are bold, as on the website.
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('main h1')).fontWeight)).toBe('700');
+  if (testInfo.project.name === 'desktop') await shot(page, 'app-light-system', testInfo);
 
-  await button.click();
-  await expect(html).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('.p-logo')).toBeVisible();
-  await expect(button).toHaveAttribute('aria-label', 'Switch to white theme');
-  expect(await background()).toBe('rgb(24, 2, 49)');
-  if (testInfo.project.name === 'desktop') await shot(page, 'app-dark-picked', testInfo);
-
-  // The choice survives a reload, even with the system set to light.
-  await page.reload();
-  await expect(page.locator('main h1')).toHaveText('Harbor Swap');
-  await expect(html).toHaveAttribute('data-theme', 'dark');
-  expect(await background()).toBe('rgb(24, 2, 49)');
-
-  await button.click();
-  await expect(html).toHaveAttribute('data-theme', 'light');
-  expect(await background()).toBe('rgb(255, 255, 252)');
-});
-
-test('theme: a dark system setting gives the dark theme and a "white" button', async ({ page }) => {
-  await mockApi(page, { found: false });
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/');
-  await expect(screen(page, 'start')).toBeVisible();
-  await expect(page.locator('.p-logo')).toBeVisible();
-  await expect(page.locator('[data-theme-toggle]')).toHaveAttribute('aria-label', 'Switch to white theme');
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(24, 2, 49)');
+  expect(await background()).toBe('rgb(3, 2, 6)');
 });
 
 test('brand: IBM Plex Sans is served by the site itself, the logo has a text alternative', async ({ page }) => {

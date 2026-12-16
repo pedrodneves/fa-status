@@ -78,12 +78,6 @@
     siteName: 'Featured App Status',  // browser tab title: "<name> · Featured App Status"
     separator: ' · ',                 // joins the parts of meta lines and titles
 
-    // The theme button in the header (its accessible name and tooltip).
-    theme: {
-      toDark: 'Switch to dark theme',
-      toLight: 'Switch to white theme'
-    },
-
     // ---- Start page: the public board's front page, then the applicant panel
     // (option B of the round-3 mockups, 20 Nov 2026).
     start: {
@@ -279,7 +273,7 @@
     footer: 'This page is private to your email address. Anyone with the link can see these applications, so share it only within your team. Questions? Contact the Featured App team at {email}.',
     statusHeading: 'Where things stand',  // heading of the status box
     nextHeading: 'What happens next',      // the box under the status message (states with `next`)
-    // Under the steps in the purple band, and on each card of the list.
+    // Under the steps at the top of the screen, and on each card of the list.
     progress: {
       step: 'Step {n} of {total}',
       allDone: 'All steps complete'
@@ -1008,7 +1002,7 @@
     return svg;
   }
 
-  /** The purple band at the top of a screen; `extra` adds classes. */
+  /** The top of a screen (title, status, steps); `extra` adds classes. */
   function hero(children, extra) {
     return el('section', { class: 'hero' + (extra ? ' ' + extra : '') },
       el('div', { class: 'wrap hero-inner' + (extra ? ' ' + extra + '-inner' : '') }, children));
@@ -1576,7 +1570,7 @@
       el('p', { class: 'p-fine', text: how.intro }),
       el('ol', { class: 'how-list' }, how.steps.map(function (s, i) {
         return el('li', null, [
-          el('span', { class: 'how-n', 'aria-hidden': 'true', text: String(i + 1) }),
+          el('span', { class: 'how-n', 'aria-hidden': 'true', text: String(i + 1).padStart(2, '0') }),
           el('span', { class: 'how-text' }, [
             el('span', { class: 'how-title', text: TEXT.fa.steps[s.key] }),
             el('span', { class: 'p-fine', text: s.text })
@@ -2438,7 +2432,7 @@
     append(footer, el('div', { class: 'wrap foot-inner' }, [
       el('div', { class: 'foot-about' }, [
         // The logo already has a text alternative in the header; here it's decoration.
-        el('img', { class: 'foot-logo', src: 'cf-logo-dark.svg', width: '108', height: '30', alt: '' }),
+        el('img', { class: 'foot-logo', src: 'cf-logo-light.svg', width: '101', height: '28', alt: '' }),
         el('p', { text: words.about })
       ]),
       el('nav', { class: 'foot-links', 'aria-label': words.label }, groups)
@@ -2830,56 +2824,7 @@
   }
 
   // ===========================================================================
-  // 11. White / dark theme
-  // ===========================================================================
-  //
-  // The page follows the system setting until the visitor presses the theme
-  // button. Their choice is kept in localStorage under THEME_KEY, and
-  // theme.js applies it on the next visit before the page paints. Storage can
-  // be unavailable; the button then still works for the current page.
-
-  const THEME_KEY = 'fa-status-theme';  // the same key as in theme.js
-  const themeButton = document.querySelector('[data-theme-toggle]');
-  const darkQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-
-  /** The theme on screen now: the visitor's pick, or else the system's. */
-  function currentTheme() {
-    const picked = document.documentElement.getAttribute('data-theme');
-    if (picked === 'light' || picked === 'dark') return picked;
-    return darkQuery && darkQuery.matches ? 'dark' : 'light';
-  }
-
-  /** Names the button after what pressing it does. */
-  function labelThemeButton() {
-    if (!themeButton) return;
-    const label = currentTheme() === 'dark' ? TEXT.theme.toLight : TEXT.theme.toDark;
-    themeButton.setAttribute('aria-label', label);
-    themeButton.setAttribute('title', label);
-  }
-
-  /** Switches to the other theme and remembers the choice. */
-  function toggleTheme() {
-    const next = currentTheme() === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    try {
-      window.localStorage.setItem(THEME_KEY, next);
-    } catch (err) {
-      // No storage: the choice lasts until the page is closed.
-    }
-    labelThemeButton();
-  }
-
-  if (themeButton) {
-    themeButton.addEventListener('click', toggleTheme);
-    labelThemeButton();
-    // While the visitor hasn't picked, a system change flips the theme: keep the label right.
-    if (darkQuery && typeof darkQuery.addEventListener === 'function') {
-      darkQuery.addEventListener('change', labelThemeButton);
-    }
-  }
-
-  // ===========================================================================
-  // 12. Start
+  // 11. Start
   // ===========================================================================
 
   // Pure functions only, for the page tests.

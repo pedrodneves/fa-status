@@ -97,7 +97,6 @@
   --btn-ink: #030206;
   --cta-bg: #F3FF97;                   /* ...except the header's yellow one */
   --cta-ink: #030206;
-  --cta-line: transparent;             /* edge of the yellow button */
   --field-bg: rgba(255, 255, 252, .04); /* text fields */
   --shadow: none;                      /* cards and header */
   --atmos-1: rgba(135, 92, 255, .20);  /* purple light in a card's corner */
@@ -153,7 +152,6 @@
   --btn-ink: #FFFFFC;
   --cta-bg: #F3FF97;
   --cta-ink: #030206;
-  --cta-line: rgba(3, 2, 6, .14);
   --shadow: 0 1px 2px rgba(3, 2, 6, .04), 0 10px 30px rgba(3, 2, 6, .05);
   --info: #6A3FE0;  --info-soft: rgba(106, 63, 224, .09);
   --ok: #1A7F37;    --ok-soft: rgba(26, 127, 55, .08);
@@ -169,7 +167,7 @@
   color-scheme: light;
 }
 
-/* One logo file per theme: white strokes on dark, dark ink on white. */
+/* One logo file per theme: the yellow C with a white wordmark on dark, dark ink on light. */
 .logo-on-light { display: none !important; }
 :root[data-theme="light"] .logo-on-dark { display: none !important; }
 :root[data-theme="light"] .logo-on-light { display: block !important; }
@@ -287,13 +285,18 @@ p, dl, dd { margin: 0; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  width: calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  /* 20px from the window's edges (14px on phones), as on the Foundation's other sites. */
+  width: calc(100% - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   max-width: 1240px;
   min-height: 56px;
   margin: calc(12px + env(safe-area-inset-top, 0px)) auto 0;
   padding: 8px 8px 8px 20px;
   border: 1px solid var(--line);
   border-radius: 999px;
+  /* The bar's type as on the Foundation's other sites: 14px Plex Sans, drawn with the browser's own smoothing
+     (the page's antialiased setting draws it thinner on a Mac). */
+  font: 400 14px/1.4 var(--font-body);
+  -webkit-font-smoothing: auto;
   background: var(--header);
   box-shadow: var(--shadow);
   -webkit-backdrop-filter: blur(14px);
@@ -304,21 +307,17 @@ p, dl, dd { margin: 0; }
   flex: none; /* the logo never shrinks under the buttons */
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-height: 38px; /* the same height whether or not the header has a button */
-  font: 400 12px/1.2 var(--font-mono);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--dim);
+  font: 500 14.5px/1.4 var(--font-body); /* the page's name, in the same type as on the Foundation's other sites */
+  color: var(--ink);
   text-decoration: none; /* a link to the start page in index.html */
-  transition: color .2s;
 }
-a.p-brand:hover { color: var(--ink); }
 
 /* The official Canton Foundation logo (1182 x 329 units): with the website's yellow C on dark (402 x 112 PNG), dark ink on light (SVG). */
 .p-logo { display: block; height: 26px; width: auto; }
 
-.p-divider { flex: none; width: 1px; height: 20px; background: var(--line-2); }
+.p-divider { flex: none; width: 1px; height: 22px; background: var(--line-2); }
 .p-label { white-space: nowrap; }
 
 /* Brand mark used by 404.html, which has no logo: the website's yellow diamond. */
@@ -331,7 +330,7 @@ a.p-brand:hover { color: var(--ink); }
   background: var(--mark);
 }
 
-.p-tools { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.p-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 
 /* "Check my application": the one solid yellow button, like the website's "Become a member". */
 .p-apply {
@@ -339,7 +338,7 @@ a.p-brand:hover { color: var(--ink); }
   align-items: center;
   min-height: 38px;
   padding: 8px 16px;
-  border: 1px solid var(--cta-line);
+  border: 1px solid transparent; /* no edge in either theme, as on the Foundation's other sites */
   border-radius: 999px;
   background: var(--cta-bg);
   color: var(--cta-ink);
@@ -1163,29 +1162,35 @@ a.app:hover .app-name { color: var(--accent); }
 }
 
 /* ---- Phones ----------------------------------------------------------------- */
-@media (max-width: 640px) {
-  /* Keep the header on one line: logo and button only. */
+/* The header changes where its parts stop fitting on one line: a little wider than on the Foundation's
+   other sites, since "Check my application" is a longer button. */
+@media (max-width: 700px) {
+  /* Keep the header on one line: logo, switch and button only. */
   .p-divider,
   .p-label { display: none; }
 }
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+  .p-top { width: calc(100% - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+}
+@media (max-width: 520px) {
   /* Header: logo, "Check my application" and the theme button fit down to 320px. */
   .p-top { gap: 8px; padding-left: 16px; }
   .p-logo { height: 22px; }
-  .p-tools { gap: 6px; }
   .p-apply { padding: 8px 14px; font-size: 13.5px; }
   .p-apply::after { content: none; }
   /* Icons only; the words stay for screen readers (the buttons' names). */
   .theme-switch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
   .theme-switch button { padding: 0 8px; }
+}
+@media (max-width: 480px) {
   /* Activity: the date above the event. */
   .activity li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .activity-when { display: flex; gap: 8px; align-items: baseline; }
   .activity-dot { display: none; }
 }
 
-@media (max-width: 400px) {
-  /* Narrow phones: only the logo's C symbol (the left 92/329 of its height),
+@media (max-width: 428px) {
+  /* Narrow phones: only the logo's C symbol (its left 25px; the wordmark starts just after),
      so the switch and "Check my application" fit beside it. */
   .p-logo { width: 25px; height: 26px; object-fit: cover; object-position: left center; }
 }

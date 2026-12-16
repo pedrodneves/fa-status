@@ -912,6 +912,29 @@ test('no horizontal scroll at 360px; the start page is dark', async ({ page }, t
   }
 });
 
+test('the header stays on one line inside its pill at every width from 320 to 1300px', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'one run covers every width');
+  await mockApi(page, featuredList());
+  await page.goto('/');
+  await expect(screen(page, 'start')).toBeVisible();
+  for (let width = 320; width <= 1300; width += 2) {
+    await page.setViewportSize({ width, height: 800 });
+    const fit = await page.evaluate(() => {
+      const bar = document.querySelector('header.p-top');
+      const style = getComputedStyle(bar);
+      const box = bar.getBoundingClientRect();
+      const inner = box.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+      const brand = document.querySelector('.p-brand').getBoundingClientRect();
+      const tools = document.querySelector('.p-tools').getBoundingClientRect();
+      return { height: box.height, spill: tools.right - inner, overlap: brand.right - tools.left, sideways: document.documentElement.scrollWidth > window.innerWidth };
+    });
+    expect(fit.height, `header height at ${width}px`).toBe(56);
+    expect(fit.spill, `buttons spill out of the pill at ${width}px`).toBeLessThanOrEqual(0.5);
+    expect(fit.overlap, `logo and buttons overlap at ${width}px`).toBeLessThanOrEqual(0);
+    expect(fit.sideways, `page scrolls sideways at ${width}px`).toBe(false);
+  }
+});
+
 test('theme: dark by default whatever the system says; the Dark | Light switch picks light and remembers it', async ({ page }, testInfo) => {
   await mockApi(page, one());
   await page.emulateMedia({ colorScheme: 'light' });

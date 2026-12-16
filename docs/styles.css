@@ -9,8 +9,9 @@
 
    - Dark is the default, as on the website. White is an option: the header
      button sets <html data-theme="light"> (theme.js re-applies it before the
-     page paints). It follows the website's first light theme: Canton white,
-     black text, deep Canton purple; yellow is not used on white.
+     page paints). It is the Foundation's light style: warm off-white page
+     with the yellow glow, white cards with a soft shadow, black buttons, deep
+     purple text, the dark-ink logo.
    - IBM Plex Sans and Mono, served from this site (fonts/, SIL Open Font
      License), so the page loads nothing from third parties.
    - Mobile first: base rules target phones; the min-width queries at the end
@@ -88,6 +89,7 @@
   --link-line: rgba(213, 165, 227, .45); /* link underline */
   --todo: rgba(255, 255, 252, .28);    /* ring of an upcoming step */
   --stop: #A8A6AD;                     /* a step that stopped */
+  --step: #F3FF97;                     /* completed and current steps, progress bars */
   --tick: #030206;                     /* tick and bar drawn on a step dot */
   --ring: rgba(243, 255, 151, .14);    /* halo around the current step */
   --track: rgba(255, 255, 252, .12);   /* empty part of a progress bar */
@@ -95,10 +97,12 @@
   --btn-ink: #030206;
   --cta-bg: #F3FF97;                   /* ...except the header's yellow one */
   --cta-ink: #030206;
+  --cta-line: transparent;             /* edge of the yellow button */
+  --field-bg: rgba(255, 255, 252, .04); /* text fields */
+  --shadow: none;                      /* cards and header */
   --atmos-1: rgba(135, 92, 255, .20);  /* purple light in a card's corner */
   --atmos-2: rgba(213, 165, 227, .12); /* lilac light in a card's corner */
   --info-line: rgba(213, 165, 227, .22); /* border of an icon tile */
-  --logo-filter: none;
   /* The light over the page (body::before): Canton yellow from the top left,
      fading out by about a third of the screen. */
   --atmos:
@@ -119,47 +123,56 @@
 }
 
 /* ---- Tokens: white theme (picked with the header button) ------------------ */
-/* The website's first light theme: Canton white page, black text, deep Canton
-   purple (#6A3FE6, 5:1 on white) for links, labels and the header button,
-   black buttons, soft purple and lilac light. */
+/* The Foundation's light style: Canton black on a warm off-white page under
+   a stronger yellow glow, white cards with a soft shadow, black buttons, the
+   yellow header button with a thin edge, deep purple (#6A3FE0) for links and
+   labels, purple diamonds. */
 :root[data-theme="light"] {
-  --page: #FFFFFC;
-  --card: rgba(245, 242, 250, .82);
-  --header: rgba(255, 255, 252, .72);
-  --inset: rgba(3, 2, 6, .04);
+  --page: #F5F4EF;
+  --card: rgba(255, 255, 252, .88);
+  --header: rgba(255, 255, 252, .80);
+  --inset: #F1F0EA;
+  --field-bg: #FFFFFC;
   --ink: #030206;
   --muted: rgba(3, 2, 6, .74);
   --dim: rgba(3, 2, 6, .62);
   --line: rgba(3, 2, 6, .10);
   --line-2: rgba(3, 2, 6, .20);
   --line-3: rgba(3, 2, 6, .36);
-  --hover: rgba(3, 2, 6, .05);
-  --link-line: rgba(106, 63, 230, .40);
-  --accent: #6A3FE6;
-  --mark: #6A3FE6;
+  --hover: rgba(3, 2, 6, .06);
+  --link-line: rgba(106, 63, 224, .40);
+  --accent: #6A3FE0;
+  --mark: #875CFF;
+  --step: #6A3FE0;
   --todo: rgba(3, 2, 6, .26);
   --stop: #8C8896;
   --tick: #FFFFFC;
-  --ring: rgba(106, 63, 230, .14);
+  --ring: rgba(106, 63, 224, .14);
   --track: rgba(3, 2, 6, .10);
   --btn-bg: #030206;
   --btn-ink: #FFFFFC;
-  --cta-bg: #6A3FE6;
-  --cta-ink: #FFFFFC;
-  --info: #5B33D6;  --info-soft: rgba(135, 92, 255, .12);
-  --ok: #2E5E12;    --ok-soft: rgba(46, 94, 18, .10);
-  --warn: #8A4B00;  --warn-soft: rgba(138, 75, 0, .10);
-  --bad: #A1261B;   --bad-soft: rgba(161, 38, 27, .09);
+  --cta-bg: #F3FF97;
+  --cta-ink: #030206;
+  --cta-line: rgba(3, 2, 6, .14);
+  --shadow: 0 1px 2px rgba(3, 2, 6, .04), 0 10px 30px rgba(3, 2, 6, .05);
+  --info: #6A3FE0;  --info-soft: rgba(106, 63, 224, .09);
+  --ok: #1A7F37;    --ok-soft: rgba(26, 127, 55, .08);
+  --warn: #8A5300;  --warn-soft: rgba(255, 176, 50, .16);
+  --bad: #B42318;   --bad-soft: rgba(180, 35, 24, .07);
   --idle: rgba(3, 2, 6, .70);  --idle-soft: rgba(3, 2, 6, .06);
-  --atmos-1: rgba(135, 92, 255, .16);
-  --atmos-2: rgba(213, 165, 227, .30);
-  --info-line: rgba(135, 92, 255, .22);
-  --logo-filter: brightness(0);  /* the logo in black */
+  --info-line: rgba(106, 63, 224, .20);
+  --atmos-1: transparent;  /* no coloured light in card corners on white */
+  --atmos-2: transparent;
   --atmos:
-    radial-gradient(60vw 50vw at 85% -10%, rgba(135, 92, 255, .16), transparent 60%),
-    radial-gradient(50vw 40vw at -10% 40%, rgba(213, 165, 227, .30), transparent 60%);
+    radial-gradient(90vw 70vh at 10% -10%, rgba(243, 255, 151, .55), transparent 70%),
+    linear-gradient(165deg, rgba(243, 255, 151, .32) 0%, rgba(243, 255, 151, .16) 14%, rgba(243, 255, 151, .05) 26%, transparent 32%);
   color-scheme: light;
 }
+
+/* One logo file per theme: white strokes on dark, dark ink on white. */
+.logo-on-light { display: none !important; }
+:root[data-theme="light"] .logo-on-dark { display: none !important; }
+:root[data-theme="light"] .logo-on-light { display: block !important; }
 
 /* ---- Theme button icon ----------------------------------------------------- */
 /* Dark theme: sun (switch to white). White theme: moon (switch to dark). */
@@ -274,6 +287,7 @@ p, dl, dd { margin: 0; }
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--header);
+  box-shadow: var(--shadow);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
@@ -291,7 +305,7 @@ p, dl, dd { margin: 0; }
 }
 
 /* The official Canton Foundation logo (1182 x 329), the website's version for black backgrounds. */
-.p-logo { display: block; height: 26px; width: auto; filter: var(--logo-filter); }
+.p-logo { display: block; height: 26px; width: auto; }
 
 .p-divider { flex: none; width: 1px; height: 20px; background: var(--line-2); }
 .p-label { white-space: nowrap; }
@@ -314,6 +328,7 @@ p, dl, dd { margin: 0; }
   align-items: center;
   min-height: 44px;
   padding: 8px 18px;
+  border: 1px solid var(--cta-line);
   border-radius: 999px;
   background: var(--cta-bg);
   color: var(--cta-ink);
@@ -499,6 +514,7 @@ p, dl, dd { margin: 0; }
   border-radius: var(--r-lg);
   background: var(--card);
   color: var(--ink);
+  box-shadow: var(--shadow);
 }
 
 /* ---- Pills: the website's chips, one colour per kind of status ----------- */
@@ -552,7 +568,7 @@ p, dl, dd { margin: 0; }
   background: var(--line-2);
 }
 .tl li:last-child::before { display: none; }
-.tl li.done::before { background: var(--mark); }
+.tl li.done::before { background: var(--step); }
 
 /* Step dot: done = yellow with a tick, current = yellow ring with a dot,
    todo = empty ring, stop = grey with a bar. */
@@ -566,7 +582,7 @@ p, dl, dd { margin: 0; }
   border: 2px solid var(--todo);
   border-radius: 50%;
 }
-.tl .done .dot { border-color: var(--mark); background: var(--mark); }
+.tl .done .dot { border-color: var(--step); background: var(--step); }
 .tl .done .dot::after {
   content: "";
   width: 9px;
@@ -575,13 +591,13 @@ p, dl, dd { margin: 0; }
   border-bottom: 2px solid var(--tick);
   transform: rotate(-45deg) translate(1px, -1px);
 }
-.tl .current .dot { border-color: var(--mark); box-shadow: 0 0 0 5px var(--ring); }
+.tl .current .dot { border-color: var(--step); box-shadow: 0 0 0 5px var(--ring); }
 .tl .current .dot::after {
   content: "";
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--mark);
+  background: var(--step);
 }
 .tl .stop .dot { border-color: var(--stop); background: var(--stop); }
 .tl .stop .dot::after { content: ""; width: 10px; height: 2px; background: var(--tick); }
@@ -591,14 +607,14 @@ p, dl, dd { margin: 0; }
 .tl-title { font-weight: 500; line-height: 1.3; }
 .tl-detail { font-size: 13px; color: var(--muted); }
 .tl .todo .tl-title { color: var(--muted); font-weight: 400; }
-.tl .current .tl-title { color: var(--mark); font-weight: 600; }
+.tl .current .tl-title { color: var(--step); font-weight: 600; }
 .tl .pill { gap: 6px; padding: 1px 8px; font-size: 10.5px; }
 
 /* ---- Progress bar (list cards, DVP cards) -------------------------------- */
 .progress { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
 .seg { height: 6px; border-radius: 999px; background: var(--track); }
-.seg.done { background: var(--mark); }
-.seg.current { background: var(--mark); opacity: .4; }
+.seg.done { background: var(--step); }
+.seg.current { background: var(--step); opacity: .4; }
 .seg.stop { background: var(--idle-soft); border: 1px solid var(--line-2); }
 
 /* ---- Number tiles: the website's stat cards -------------------------------- */
@@ -775,6 +791,7 @@ p, dl, dd { margin: 0; }
   border-radius: var(--r-md);
   background: var(--card);
   color: var(--ink);
+  box-shadow: var(--shadow);
   text-decoration: none;
   transition: border-color .25s, transform .35s var(--ease);
 }
@@ -842,7 +859,7 @@ a.app:hover .app-name { color: var(--accent); }
   padding: 0 20px;
   border: 1px solid var(--line-2);
   border-radius: 999px;
-  background: var(--inset);
+  background: var(--field-bg);
   color: var(--ink);
   font: 400 16px/1.3 var(--font-body); /* 16px or more: iOS doesn't zoom in on focus */
   transition: border-color .2s;
@@ -996,7 +1013,7 @@ a.app:hover .app-name { color: var(--accent); }
   padding: 8px 18px;
   border: 1px solid var(--line-2);
   border-radius: 999px;
-  background: var(--inset);
+  background: var(--field-bg);
   color: var(--ink);
   font: 400 16px/1.3 var(--font-body); /* 16px or more: iOS doesn't zoom in on focus */
 }
@@ -1101,7 +1118,7 @@ a.app:hover .app-name { color: var(--accent); }
   padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
 }
 .foot-about { display: grid; gap: 16px; max-width: 340px; font-size: 14.5px; }
-.foot-logo { display: block; height: 28px; width: auto; filter: var(--logo-filter); }
+.foot-logo { display: block; height: 28px; width: auto; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 28px 56px; }
 .foot-group { display: grid; align-content: start; gap: 9px; font-size: 14.5px; }
 .foot-h {

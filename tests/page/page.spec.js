@@ -902,8 +902,10 @@ test('theme: dark by default whatever the system says; the button switches to wh
   const button = page.locator('[data-theme-toggle]');
   const html = page.locator('html');
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  // One logo shows at a time: white strokes on dark, dark ink on white.
+  const logo = page.getByRole('img', { name: 'Canton Foundation' });
   await expect(html).not.toHaveAttribute('data-theme', /./);
-  await expect(page.locator('.p-logo')).toBeVisible();
+  await expect(logo).toHaveAttribute('src', 'cf-logo-light.svg');
   await expect(button).toHaveAttribute('aria-label', 'Switch to white theme');
   expect(await background()).toBe('rgb(3, 2, 6)');
   // Page titles are bold, as on the website.
@@ -912,8 +914,8 @@ test('theme: dark by default whatever the system says; the button switches to wh
   await button.click();
   await expect(html).toHaveAttribute('data-theme', 'light');
   await expect(button).toHaveAttribute('aria-label', 'Switch to dark theme');
-  expect(await background()).toBe('rgb(255, 255, 252)');
-  await expect(page.locator('.p-logo')).toBeVisible();
+  expect(await background()).toBe('rgb(245, 244, 239)');
+  await expect(logo).toHaveAttribute('src', 'cf-logo-dark.svg');
   if (testInfo.project.name === 'desktop') await shot(page, 'app-white', testInfo);
 
   // The choice survives a reload, even with the system set to dark.
@@ -921,7 +923,7 @@ test('theme: dark by default whatever the system says; the button switches to wh
   await page.reload();
   await expect(page.locator('main h1')).toHaveText('Harbor Swap');
   await expect(html).toHaveAttribute('data-theme', 'light');
-  expect(await background()).toBe('rgb(255, 255, 252)');
+  expect(await background()).toBe('rgb(245, 244, 239)');
 
   await button.click();
   await expect(html).not.toHaveAttribute('data-theme', /./);

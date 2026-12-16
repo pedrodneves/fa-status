@@ -2438,7 +2438,8 @@
     append(footer, el('div', { class: 'wrap foot-inner' }, [
       el('div', { class: 'foot-about' }, [
         // The logo already has a text alternative in the header; here it's decoration.
-        el('img', { class: 'foot-logo', src: 'cf-logo-light.svg', width: '101', height: '28', alt: '' }),
+        el('img', { class: 'foot-logo logo-on-dark', src: 'cf-logo-light.svg', width: '101', height: '28', alt: '' }),
+        el('img', { class: 'foot-logo logo-on-light', src: 'cf-logo-dark.svg', width: '101', height: '28', alt: '' }),
         el('p', { text: words.about })
       ]),
       el('nav', { class: 'foot-links', 'aria-label': words.label }, groups)

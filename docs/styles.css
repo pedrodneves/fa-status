@@ -310,7 +310,10 @@ p, dl, dd { margin: 0; }
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--dim);
+  text-decoration: none; /* a link to the start page in index.html */
+  transition: color .2s;
 }
+a.p-brand:hover { color: var(--ink); }
 
 /* The official Canton Foundation logo (1182 x 329), the website's version for black backgrounds. */
 .p-logo { display: block; height: 26px; width: auto; }
@@ -1122,6 +1125,7 @@ a.app:hover .app-name { color: var(--accent); }
   padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
 }
 .foot-about { display: grid; gap: 16px; max-width: 340px; font-size: 14.5px; }
+.foot-home { justify-self: start; } /* only the logo is the link, not the column's width */
 .foot-logo { display: block; height: 28px; width: auto; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 28px 56px; }
 .foot-group { display: grid; align-content: start; gap: 9px; font-size: 14.5px; }

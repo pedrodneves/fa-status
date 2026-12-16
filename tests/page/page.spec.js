@@ -139,6 +139,24 @@ test('"Check my application" in the header brings up the email form from any scr
   await expect(page.getByLabel('Email address')).toBeFocused();
 });
 
+test('the logo, in the header and the footer, goes to the start page from any screen, at the top', async ({ page }) => {
+  await mockApi(page, featuredList());
+  await page.goto('/#featured');
+  await expect(screen(page, 'featured')).toBeVisible();
+  const logo = page.locator('header').getByRole('link', { name: /^Canton Foundation/ });
+  await expect(logo).toHaveAttribute('href', './');
+  await logo.click();
+  await expect(screen(page, 'start')).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+
+  // Already on the start page: the footer logo shows it again from the top, without reloading.
+  await page.evaluate(() => { window.notReloaded = true; });
+  await page.getByRole('link', { name: 'Canton Foundation: Featured App Status home' }).click();
+  await expect(screen(page, 'start')).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await page.evaluate(() => window.notReloaded)).toBe(true);
+});
+
 test('the form refuses something that is not one address, without a request', async ({ page }) => {
   const requests = await mockApi(page, { found: false });
   await page.goto('/');

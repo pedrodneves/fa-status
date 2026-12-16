@@ -161,6 +161,7 @@
     // address; `hash` is a screen of this page.
     siteFooter: {
       label: 'Useful links',
+      home: 'Canton Foundation: Featured App Status home',
       about: "Featured App Status shows applicants where their applications stand, and everyone which apps are featured. It's read-only: to change anything, contact the Featured App team.",
       groups: [
         { heading: 'Apply', links: [{ text: 'Featured App request ↗', url: 'reapply' }, { text: 'canton.foundation ↗', url: 'https://canton.foundation/' }] },
@@ -1542,6 +1543,14 @@
       return;
     }
     applyWanted = true;
+    goStart();
+  }
+
+  /**
+   * The start page, from the top (the logo, and "Check my application"):
+   * clears the URL's route, or shows the page again when the URL has none.
+   */
+  function goStart() {
     if (parseRoute(window.location.hash).kind === 'none') handleRoute();
     else window.location.hash = '';
   }
@@ -2431,9 +2440,11 @@
     footer.textContent = '';
     append(footer, el('div', { class: 'wrap foot-inner' }, [
       el('div', { class: 'foot-about' }, [
-        // The logo already has a text alternative in the header; here it's decoration.
-        el('img', { class: 'foot-logo logo-on-dark', src: 'cf-logo-light.svg', width: '101', height: '28', alt: '' }),
-        el('img', { class: 'foot-logo logo-on-light', src: 'cf-logo-dark.svg', width: '101', height: '28', alt: '' }),
+        // The logo goes to the start page, as in the header. The link's name says so; the images are decoration.
+        el('a', { class: 'foot-home', href: './', 'data-home': '', 'aria-label': words.home }, [
+          el('img', { class: 'foot-logo logo-on-dark', src: 'cf-logo-light.svg', width: '101', height: '28', alt: '' }),
+          el('img', { class: 'foot-logo logo-on-light', src: 'cf-logo-dark.svg', width: '101', height: '28', alt: '' })
+        ]),
         el('p', { text: words.about })
       ]),
       el('nav', { class: 'foot-links', 'aria-label': words.label }, groups)
@@ -2886,6 +2897,13 @@
     if (!target) return;
     event.preventDefault();
     goApply();
+  });
+  // The logo (header and footer): the start page in place. Cmd/Ctrl/Shift-click opens it in a new tab or window as usual.
+  document.addEventListener('click', function (event) {
+    const target = event.target && event.target.closest ? event.target.closest('[data-home]') : null;
+    if (!target || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    goStart();
   });
   window.addEventListener('hashchange', handleRoute);
   handleRoute();

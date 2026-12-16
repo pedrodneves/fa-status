@@ -27,13 +27,14 @@
 </head>
 <body>
   <header class="p-top">
-    <span class="p-brand">
-      <!-- The official logo: white strokes for the dark theme (the website's file), dark ink for the white theme. -->
+    <!-- The logo goes to the start page: status.js shows it in place; without script, or in a new tab, it loads it. -->
+    <a class="p-brand" href="./" data-home>
+      <!-- The official logo: white strokes for the dark theme (the website's file), dark ink for the light theme. -->
       <img class="p-logo logo-on-dark" src="cf-logo-light.svg" width="94" height="26" alt="Canton Foundation">
       <img class="p-logo logo-on-light" src="cf-logo-dark.svg" width="94" height="26" alt="Canton Foundation">
       <span class="p-divider" aria-hidden="true"></span>
       <span class="p-label">Featured App Status</span>
-    </span>
+    </a>
     <span class="p-tools">
       <!-- Shown by status.js on pages opened with a private link (list, application, DVP request). -->
       <span class="p-user" data-private-link hidden>

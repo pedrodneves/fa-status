@@ -894,20 +894,38 @@ test('no horizontal scroll at 360px; the start page is dark', async ({ page }, t
   }
 });
 
-test('theme: dark only, like the Canton Foundation website, whatever the system setting', async ({ page }, testInfo) => {
+test('theme: dark by default whatever the system says; the button switches to white and remembers it', async ({ page }, testInfo) => {
   await mockApi(page, one());
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/#' + TOKEN);
   await expect(page.locator('main h1')).toHaveText('Harbor Swap');
-  await expect(page.locator('.p-logo')).toBeVisible();
-  await expect(page.locator('[data-theme-toggle]')).toHaveCount(0);
+  const button = page.locator('[data-theme-toggle]');
+  const html = page.locator('html');
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await expect(html).not.toHaveAttribute('data-theme', /./);
+  await expect(page.locator('.p-logo')).toBeVisible();
+  await expect(button).toHaveAttribute('aria-label', 'Switch to white theme');
   expect(await background()).toBe('rgb(3, 2, 6)');
   // Page titles are bold, as on the website.
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('main h1')).fontWeight)).toBe('700');
-  if (testInfo.project.name === 'desktop') await shot(page, 'app-light-system', testInfo);
 
+  await button.click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(button).toHaveAttribute('aria-label', 'Switch to dark theme');
+  expect(await background()).toBe('rgb(255, 255, 252)');
+  await expect(page.locator('.p-logo')).toBeVisible();
+  if (testInfo.project.name === 'desktop') await shot(page, 'app-white', testInfo);
+
+  // The choice survives a reload, even with the system set to dark.
   await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(page.locator('main h1')).toHaveText('Harbor Swap');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  expect(await background()).toBe('rgb(255, 255, 252)');
+
+  await button.click();
+  await expect(html).not.toHaveAttribute('data-theme', /./);
+  await expect(button).toHaveAttribute('aria-label', 'Switch to white theme');
   expect(await background()).toBe('rgb(3, 2, 6)');
 });
 

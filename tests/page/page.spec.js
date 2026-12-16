@@ -922,13 +922,13 @@ test('theme: dark by default whatever the system says; the Dark | Light switch p
   const light = themes.getByRole('button', { name: 'Light' });
   const html = page.locator('html');
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  // One logo shows at a time: white strokes on dark, dark ink on light.
+  // One logo shows at a time: the yellow C on dark, dark ink on light.
   const logo = page.getByRole('img', { name: 'Canton Foundation' });
   await expect(themes).toBeVisible();
   await expect(html).not.toHaveAttribute('data-theme', /./);
   await expect(dark).toHaveAttribute('aria-pressed', 'true');
   await expect(light).toHaveAttribute('aria-pressed', 'false');
-  await expect(logo).toHaveAttribute('src', 'cf-logo-light.svg');
+  await expect(logo).toHaveAttribute('src', 'cf-logo-yellow.png');
   expect(await background()).toBe('rgb(3, 2, 6)');
   // Page titles are bold, as on the website.
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('main h1')).fontWeight)).toBe('700');

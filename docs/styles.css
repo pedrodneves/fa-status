@@ -315,7 +315,7 @@ p, dl, dd { margin: 0; }
 }
 a.p-brand:hover { color: var(--ink); }
 
-/* The official Canton Foundation logo (1182 x 329), the website's version for black backgrounds. */
+/* The official Canton Foundation logo (1182 x 329 units): with the website's yellow C on dark (402 x 112 PNG), dark ink on light (SVG). */
 .p-logo { display: block; height: 26px; width: auto; }
 
 .p-divider { flex: none; width: 1px; height: 20px; background: var(--line-2); }

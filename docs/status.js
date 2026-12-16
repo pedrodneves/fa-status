@@ -2442,7 +2442,7 @@
       el('div', { class: 'foot-about' }, [
         // The logo goes to the start page, as in the header. The link's name says so; the images are decoration.
         el('a', { class: 'foot-home', href: './', 'data-home': '', 'aria-label': words.home }, [
-          el('img', { class: 'foot-logo logo-on-dark', src: 'cf-logo-light.svg', width: '101', height: '28', alt: '' }),
+          el('img', { class: 'foot-logo logo-on-dark', src: 'cf-logo-yellow.png', width: '101', height: '28', alt: '' }),
           el('img', { class: 'foot-logo logo-on-light', src: 'cf-logo-dark.svg', width: '101', height: '28', alt: '' })
         ]),
         el('p', { text: words.about })

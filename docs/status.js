@@ -78,12 +78,6 @@
     siteName: 'Featured App Status',  // browser tab title: "<name> · Featured App Status"
     separator: ' · ',                 // joins the parts of meta lines and titles
 
-    // The theme button in the header (its accessible name and tooltip).
-    theme: {
-      toDark: 'Switch to dark theme',
-      toLight: 'Switch to white theme'
-    },
-
     // ---- Start page: the public board's front page, then the applicant panel
     // (option B of the round-3 mockups, 20 Nov 2026).
     start: {
@@ -2831,47 +2825,49 @@
   }
 
   // ===========================================================================
-  // 11. Dark / white theme
+  // 11. Dark / light theme
   // ===========================================================================
   //
-  // Dark is the default, as on the Canton Foundation website. Pressing the
-  // header button switches to white and back; the choice is kept in
-  // localStorage under THEME_KEY, and theme.js applies it on the next visit
-  // before the page paints. Storage can be unavailable; the button then still
-  // works for the current page.
+  // Dark is the default, as on the Canton Foundation website. The header's
+  // Dark | Light switch shows the theme on screen as pressed; picking one keeps
+  // it in localStorage under THEME_KEY, and theme.js applies it on the next
+  // visit before the page paints. Storage can be unavailable; the switch then
+  // still works for the current page. The switch stays hidden until this runs.
 
   const THEME_KEY = 'fa-status-theme';  // the same key as in theme.js
-  const themeButton = document.querySelector('[data-theme-toggle]');
+  const themeSwitch = document.querySelector('[data-theme-switch]');
 
   /** The theme on screen now. */
   function currentTheme() {
     return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
   }
 
-  /** Names the button after what pressing it does. */
-  function labelThemeButton() {
-    if (!themeButton) return;
-    const label = currentTheme() === 'dark' ? TEXT.theme.toLight : TEXT.theme.toDark;
-    themeButton.setAttribute('aria-label', label);
-    themeButton.setAttribute('title', label);
+  /** Shows `theme` and presses its button. */
+  function showTheme(theme) {
+    if (theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    else document.documentElement.removeAttribute('data-theme');
+    if (!themeSwitch) return;
+    themeSwitch.querySelectorAll('button').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.value === theme));
+    });
   }
 
-  /** Switches to the other theme and remembers the choice. */
-  function toggleTheme() {
-    const next = currentTheme() === 'dark' ? 'light' : 'dark';
-    if (next === 'light') document.documentElement.setAttribute('data-theme', 'light');
-    else document.documentElement.removeAttribute('data-theme');
+  /** The visitor picked `theme`: show it and remember it. */
+  function pickTheme(theme) {
+    showTheme(theme);
     try {
-      window.localStorage.setItem(THEME_KEY, next);
+      window.localStorage.setItem(THEME_KEY, theme);
     } catch (err) {
       // No storage: the choice lasts until the page is closed.
     }
-    labelThemeButton();
   }
 
-  if (themeButton) {
-    themeButton.addEventListener('click', toggleTheme);
-    labelThemeButton();
+  if (themeSwitch) {
+    themeSwitch.querySelectorAll('button').forEach(function (button) {
+      button.addEventListener('click', function () { pickTheme(button.value); });
+    });
+    showTheme(currentTheme());
+    themeSwitch.hidden = false;
   }
 
   // ===========================================================================

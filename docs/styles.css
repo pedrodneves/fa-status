@@ -174,11 +174,19 @@
 :root[data-theme="light"] .logo-on-dark { display: none !important; }
 :root[data-theme="light"] .logo-on-light { display: block !important; }
 
-/* ---- Theme button icon ----------------------------------------------------- */
-/* Dark theme: sun (switch to white). White theme: moon (switch to dark). */
-.theme-toggle .icon-moon { display: none; }
-:root[data-theme="light"] .theme-toggle .icon-moon { display: block; }
-:root[data-theme="light"] .theme-toggle .icon-sun { display: none; }
+/* Labels in the light theme, as in the reference: section labels in large
+   grey mono after a purple diamond; card labels in small grey mono with no
+   diamond; the label above a page title like its breadcrumb line. */
+:root[data-theme="light"] .info-head .eyebrow,
+:root[data-theme="light"] .how-block > .eyebrow { font-size: 17px; color: var(--muted); }
+:root[data-theme="light"] .card-h,
+:root[data-theme="light"] .card .eyebrow { color: var(--dim); }
+:root[data-theme="light"] .hero-eyebrow,
+:root[data-theme="light"] .d-eyebrow { color: var(--dim); letter-spacing: .06em; text-transform: none; }
+:root[data-theme="light"] .card-h::before,
+:root[data-theme="light"] .card .eyebrow::before,
+:root[data-theme="light"] .hero-eyebrow::before,
+:root[data-theme="light"] .d-eyebrow::before { content: none; }
 
 /* ---- Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -281,9 +289,9 @@ p, dl, dd { margin: 0; }
   gap: 12px;
   width: calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   max-width: 1240px;
-  min-height: 58px;
+  min-height: 56px;
   margin: calc(12px + env(safe-area-inset-top, 0px)) auto 0;
-  padding: 6px 6px 6px 20px;
+  padding: 8px 8px 8px 20px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--header);
@@ -297,7 +305,7 @@ p, dl, dd { margin: 0; }
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  min-height: 44px; /* the same height whether or not the header has a button */
+  min-height: 38px; /* the same height whether or not the header has a button */
   font: 400 12px/1.2 var(--font-mono);
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -326,16 +334,17 @@ p, dl, dd { margin: 0; }
 .p-apply {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 8px 18px;
+  min-height: 38px;
+  padding: 8px 16px;
   border: 1px solid var(--cta-line);
   border-radius: 999px;
   background: var(--cta-bg);
   color: var(--cta-ink);
-  font: 500 14.5px/1.2 var(--font-body);
+  font: 500 14px/1.2 var(--font-body);
   text-decoration: none;
   white-space: nowrap;
 }
+.p-apply::after { content: "\2192"; content: "\2192" / ""; margin-left: 10px; }
 .p-apply:hover { text-decoration: none; filter: brightness(1.05); }
 
 /* "Private link" badge, shown on pages opened with a private link. */
@@ -358,32 +367,26 @@ p, dl, dd { margin: 0; }
   stroke-linejoin: round;
 }
 
-/* Dark / white theme button: the website's round outlined button. */
-.theme-toggle {
+/* Dark | Light switch: the pressed one is the theme shown. */
+.theme-switch { display: flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.theme-switch button {
   appearance: none;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 999px;
   background: transparent;
   color: var(--muted);
+  font: 500 13px/1 var(--font-body);
   cursor: pointer;
-  transition: color .2s, border-color .2s;
+  transition: background-color .2s, color .2s;
 }
-.theme-toggle:hover { color: var(--ink); border-color: var(--line-2); }
-.theme-toggle svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+.theme-switch button:hover { color: var(--ink); }
+.theme-switch button[aria-pressed="true"] { background: var(--ink); color: var(--page); cursor: default; }
+.theme-switch svg { display: block; width: 14px; height: 14px; }
 
 /* ---- Main ----------------------------------------------------------------- */
 .p-main { flex: 1 0 auto; display: block; }
@@ -416,6 +419,7 @@ p, dl, dd { margin: 0; }
 .p-h:focus { outline: none; }
 
 .p-sub { max-width: 640px; font-size: 17px; color: var(--muted); }
+.hero .p-sub { max-width: 700px; font-size: 18px; }
 .p-fine { font-size: 15px; color: var(--muted); }
 
 /* Labels: eyebrows above titles and card headings. Lilac mono capitals after
@@ -941,7 +945,7 @@ a.app:hover .app-name { color: var(--accent); }
 .info-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 80px; }
 .info-head { display: grid; gap: 14px; max-width: 680px; }
 /* Section titles: the website's H2 (medium weight). */
-.info-h { font-size: 30px; font-weight: 500; line-height: 1.08; letter-spacing: -0.01em; }
+.info-h { font-size: clamp(28px, 3.4vw, 46px); font-weight: 500; line-height: 1.08; letter-spacing: -0.01em; }
 
 .how-n { font: 400 13px/1 var(--font-mono); letter-spacing: .04em; color: var(--accent); }
 .how-title { font-size: 17px; font-weight: 500; line-height: 1.35; }
@@ -1166,16 +1170,23 @@ a.app:hover .app-name { color: var(--accent); }
   .p-logo { height: 22px; }
   .p-tools { gap: 6px; }
   .p-apply { padding: 8px 14px; font-size: 13.5px; }
+  .p-apply::after { content: none; }
+  /* Icons only; the words stay for screen readers (the buttons' names). */
+  .theme-switch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .theme-switch button { padding: 0 8px; }
   /* Activity: the date above the event. */
   .activity li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .activity-when { display: flex; gap: 8px; align-items: baseline; }
   .activity-dot { display: none; }
 }
 
+@media (max-width: 400px) {
+  /* Narrow phones: only the logo's C symbol (the left 92/329 of its height),
+     so the switch and "Check my application" fit beside it. */
+  .p-logo { width: 25px; height: 26px; object-fit: cover; object-position: left center; }
+}
 @media (max-width: 359px) {
-  .p-logo { height: 20px; }
   .p-apply { padding: 8px 12px; font-size: 12.5px; }
-  .theme-toggle { width: 40px; height: 40px; }
 }
 
 /* ---- Wider screens -------------------------------------------------------- */
@@ -1192,7 +1203,6 @@ a.app:hover .app-name { color: var(--accent); }
   .hero .p-h { font-size: 48px; }
   .hero-start .p-h,
   .hero-board .p-h { font-size: 56px; }
-  .info-h { font-size: 38px; }
   .pub-stat dd { font-size: 44px; }
 
   /* Email form: field and button on one line. */

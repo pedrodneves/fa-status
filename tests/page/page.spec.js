@@ -894,40 +894,46 @@ test('no horizontal scroll at 360px; the start page is dark', async ({ page }, t
   }
 });
 
-test('theme: dark by default whatever the system says; the button switches to white and remembers it', async ({ page }, testInfo) => {
+test('theme: dark by default whatever the system says; the Dark | Light switch picks light and remembers it', async ({ page }, testInfo) => {
   await mockApi(page, one());
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/#' + TOKEN);
   await expect(page.locator('main h1')).toHaveText('Harbor Swap');
-  const button = page.locator('[data-theme-toggle]');
+  const themes = page.getByRole('group', { name: 'Color theme' });
+  const dark = themes.getByRole('button', { name: 'Dark' });
+  const light = themes.getByRole('button', { name: 'Light' });
   const html = page.locator('html');
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  // One logo shows at a time: white strokes on dark, dark ink on white.
+  // One logo shows at a time: white strokes on dark, dark ink on light.
   const logo = page.getByRole('img', { name: 'Canton Foundation' });
+  await expect(themes).toBeVisible();
   await expect(html).not.toHaveAttribute('data-theme', /./);
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
+  await expect(light).toHaveAttribute('aria-pressed', 'false');
   await expect(logo).toHaveAttribute('src', 'cf-logo-light.svg');
-  await expect(button).toHaveAttribute('aria-label', 'Switch to white theme');
   expect(await background()).toBe('rgb(3, 2, 6)');
   // Page titles are bold, as on the website.
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('main h1')).fontWeight)).toBe('700');
 
-  await button.click();
+  await light.click();
   await expect(html).toHaveAttribute('data-theme', 'light');
-  await expect(button).toHaveAttribute('aria-label', 'Switch to dark theme');
+  await expect(light).toHaveAttribute('aria-pressed', 'true');
+  await expect(dark).toHaveAttribute('aria-pressed', 'false');
   expect(await background()).toBe('rgb(245, 244, 239)');
   await expect(logo).toHaveAttribute('src', 'cf-logo-dark.svg');
-  if (testInfo.project.name === 'desktop') await shot(page, 'app-white', testInfo);
+  if (testInfo.project.name === 'desktop') await shot(page, 'app-light', testInfo);
 
   // The choice survives a reload, even with the system set to dark.
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.reload();
   await expect(page.locator('main h1')).toHaveText('Harbor Swap');
   await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(light).toHaveAttribute('aria-pressed', 'true');
   expect(await background()).toBe('rgb(245, 244, 239)');
 
-  await button.click();
+  await dark.click();
   await expect(html).not.toHaveAttribute('data-theme', /./);
-  await expect(button).toHaveAttribute('aria-label', 'Switch to white theme');
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
   expect(await background()).toBe('rgb(3, 2, 6)');
 });
 
